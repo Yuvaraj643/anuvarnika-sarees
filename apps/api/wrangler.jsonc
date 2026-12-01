@@ -25,7 +25,6 @@
     "ADMIN_EMAIL": "anuvarnika.sarees@gmail.com",
     "GMAIL_SENDER_EMAIL": "anuvarnika.sarees@gmail.com",
     "GMAIL_SENDER_NAME": "AnuVarnika Sarees",
-    "SESSION_SECRET": "anuvarnika-secret-key-32-chars-minimum-required",
     "CROSS_ORIGIN_COOKIES": "false",
     "DELHIVERY_PERSONAL": "true",
     "APP_BASE_URL": "http://localhost:5173"
