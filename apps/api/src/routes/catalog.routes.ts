@@ -14,6 +14,7 @@ catalogRouter.get('/categories', async (c) => {
     where: eq(schema.categories.isActive, true),
     orderBy: [asc(schema.categories.displayOrder)],
   });
+  c.header('Cache-Control', 'public, max-age=120, s-maxage=300, stale-while-revalidate=600');
   return c.json({ categories: list });
 });
 
@@ -138,6 +139,7 @@ catalogRouter.get('/products', async (c) => {
   );
 
   const results = enriched.filter(Boolean);
+  c.header('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
   return c.json({ products: results, count: results.length });
 });
 
@@ -179,6 +181,7 @@ catalogRouter.get('/products/:slug', async (c) => {
   const ratingSum = reviews.reduce((sum, r) => sum + r.rating, 0);
   const ratingAverage = reviews.length > 0 ? Number((ratingSum / reviews.length).toFixed(1)) : 5.0;
 
+  c.header('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
   return c.json({
     product: {
       ...product,

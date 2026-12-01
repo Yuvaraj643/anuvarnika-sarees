@@ -15,6 +15,7 @@ export const themeRouter = new Hono<AppContext>();
 
 // Public: Get active theme tokens
 themeRouter.get('/', async (c) => {
+  c.header('Cache-Control', 'public, max-age=60, s-maxage=180, stale-while-revalidate=600');
   const db = getDb(c.env);
   const row = await db.query.themeSettings.findFirst({
     where: eq(schema.themeSettings.id, 'theme_default'),

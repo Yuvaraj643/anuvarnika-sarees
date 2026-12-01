@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { UserDTO } from '@anuvarnika/shared';
-import { api } from '../lib/api.js';
+import { api, setSessionToken } from '../lib/api.js';
 
 interface AuthState {
   user: UserDTO | null;
@@ -41,6 +41,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       set({ isLoading: true });
       const data = await api.getMe();
+      if (!data.user) {
+        setSessionToken(null);
+      }
       set({ user: data.user });
     } catch {
       set({ user: null });
@@ -56,6 +59,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   verifyOtp: async (email, otp, name) => {
     const data = await api.verifyOtp(email, otp, name);
     if (data.user) {
+      if (data.sessionToken) {
+        setSessionToken(data.sessionToken);
+      }
       set({ user: data.user, isOtpModalOpen: false });
       const cb = get().onSuccessCallback;
       if (cb) {
@@ -68,7 +74,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
-    await api.logout();
-    set({ user: null });
+    try {
+      await api.logout();
+    } finally {
+      setSessionToken(null);
+      set({ user: null });
+    }
   },
 }));

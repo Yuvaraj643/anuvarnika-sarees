@@ -7,7 +7,11 @@ import * as schema from '@anuvarnika/db';
 import { sha256, SESSION_COOKIE_NAME } from '../services/auth.js';
 
 export const authMiddleware: MiddlewareHandler<AppContext> = async (c, next) => {
-  const token = getCookie(c, SESSION_COOKIE_NAME);
+  const authHeader = c.req.header('Authorization');
+  const bearerToken = authHeader?.startsWith('Bearer ')
+    ? authHeader.slice(7).trim()
+    : undefined;
+  const token = getCookie(c, SESSION_COOKIE_NAME) || bearerToken;
   if (!token) {
     return next();
   }

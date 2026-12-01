@@ -84,7 +84,8 @@
         "GMAIL_SENDER_NAME": "AnuVarnika Sarees",
         "CROSS_ORIGIN_COOKIES": "true",
         "DELHIVERY_PERSONAL": "true",
-        "APP_BASE_URL": "https://anuvarnikasarees.pages.dev"
+        "R2_PUBLIC_URL": "https://pub-7e615863837c4d948506a2c292d9c80c.r2.dev",
+        "APP_BASE_URL": "https://anuvarnika-sarees.pages.dev"
       }
     }
   }

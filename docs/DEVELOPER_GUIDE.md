@@ -130,9 +130,28 @@ cd ../..
 pnpm db:migrate:prod
 pnpm db:seed:prod            # Clean DB: 0 demo products, admin anuvarnika.sarees@gmail.com ready
 pnpm deploy:api:prod
-cp apps/web/.env.production.example apps/web/.env.production  # Set VITE_API_URL to Prod Worker URL
+cp apps/web/.env.production.example apps/web/.env.production  # Set VITE_API_URL & VITE_R2_PUBLIC_URL
 pnpm deploy:web:prod
 ```
+
+---
+
+## 4b. Caching, CDN & Performance Architecture
+
+- **Cloudflare R2 Public CDN (`R2_PUBLIC_URL` / `VITE_R2_PUBLIC_URL`)**:
+  - Newly uploaded images return `https://pub-7e615863837c4d948506a2c292d9c80c.r2.dev/uploads/...` directly from R2's global edge CDN.
+  - Legacy `/api/upload/...` DB paths are automatically resolved by `resolveAssetUrl()` in `apps/web/src/lib/api.ts` against `VITE_R2_PUBLIC_URL` (or `VITE_API_URL` fallback).
+- **Backend Edge & Browser `Cache-Control` (`apps/api`)**:
+  - `GET /api/categories` & `GET /api/theme`: `public, max-age=60..120, s-maxage=180..300, stale-while-revalidate=600`
+  - `GET /api/products` & `GET /api/products/:slug`: `public, max-age=30, s-maxage=60, stale-while-revalidate=300`
+  - `GET /api/upload/:key`: `public, max-age=31536000, immutable` with `Access-Control-Allow-Origin: *`
+  - `GET /api/auth/me`: `no-store` (ensures fresh session validation on reload)
+- **Frontend SWR Cache, Deduplication & Bundle Splitting (`apps/web`)**:
+  - `cachedFetchJson` in `apps/web/src/lib/api.ts` caches public catalog/category/theme reads in memory + `sessionStorage` with TTLs (45s–120s), deduplicates concurrent identical `GET` requests, and automatically invalidates affected caches on admin catalog/theme updates.
+  - `apps/web/vite.config.ts` splits `vendor-react`, `vendor-motion`, `vendor-charts`, and `vendor-icons` into independent immutable chunks.
+  - `apps/web/public/_headers` configures `max-age=31536000, immutable` for `/assets/*` and `no-cache, no-store, must-revalidate` for `/index.html`.
+- **Dual-Mode Session Auth (Cookie + Bearer Token)**:
+  - `POST /api/auth/verify-otp` sets an `HttpOnly; Secure; SameSite=None` cookie **and** returns a signed `sessionToken` stored in `localStorage` and sent via `Authorization: Bearer <token>`. This guarantees persistent login across page reloads even on browsers that block cross-origin third-party cookies between `*.pages.dev` and `*.workers.dev`.
 
 ---
 
@@ -155,7 +174,7 @@ pnpm deploy:web:prod
 | Issue | Root Cause | Solution |
 |---|---|---|
 | `ERR_PNPM_IGNORED_BUILDS` on `pnpm install` | pnpm 11+ blocks postinstall scripts by default | Ensure `allowBuilds` is present in `pnpm-workspace.yaml` for `esbuild`, `sharp`, `workerd`, `better-sqlite3`. |
-| Login succeeds in UAT/Prod, but `/api/auth/me` returns `null` | Cross-origin cookies blocked when Pages (`*.pages.dev`) and Workers (`*.workers.dev`) are on different domains | Ensure `CROSS_ORIGIN_COOKIES="true"` in `wrangler.jsonc` (`uat`/`production`) and `VITE_API_URL` uses `https://`. |
+| Login succeeds in UAT/Prod, but reloads log the user out | Cross-origin cookies blocked when Pages (`*.pages.dev`) and Workers (`*.workers.dev`) are on different domains | Dual-mode auth sends both `HttpOnly` cookies and `Authorization: Bearer <token>` (`localStorage`); ensure both `apps/api` and `apps/web` are redeployed and `VITE_API_URL` uses `https://`. |
 | `403 Forbidden` when saving Theme Studio | Logged-in user is not `anuvarnika.sarees@gmail.com` | Sign in with `anuvarnika.sarees@gmail.com` (or update `ADMIN_EMAIL` in `wrangler.jsonc`). |
 | `429 Too Many Requests` on OTP | More than 3 OTP requests within 5 minutes for the same email | Wait 5 minutes or clear `otp_verifications` in local D1 during testing. |
 | `409 Conflict` when placing order | Stock held by unexpired `awaiting_payment` orders (`reserved_stock`) | Wait 15 minutes for auto-expiry or reset local `reservation_expires_at` via SQL. |

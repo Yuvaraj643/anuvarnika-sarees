@@ -57,9 +57,11 @@
 | `GMAIL_CLIENT_ID` / `GMAIL_CLIENT_SECRET` / `GMAIL_REFRESH_TOKEN` | `wrangler secret put ...` | Sends OTP & transactional order/shipping emails via Gmail REST API (zero domain cost) |
 | `GMAIL_SENDER_EMAIL` / `GMAIL_SENDER_NAME` | `apps/api/wrangler.jsonc` (`anuvarnika.sarees@gmail.com`) | Sender identity for customer transactional emails |
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_OWNER_CHAT_ID` | `wrangler secret put ...` | Sends instant Telegram Bot-Only UPI payment alerts with 1-tap deep link to store owner |
-| `APP_BASE_URL` | `apps/api/wrangler.jsonc` (`https://anuvarnikasarees.pages.dev`) | Base URL used to build `/admin/orders/:orderId?action=verify` Telegram deep links |
-| `CROSS_ORIGIN_COOKIES` | `apps/api/wrangler.jsonc` (`"true"` in UAT/Prod) | Enables `SameSite=None; Secure` cookies across `pages.dev` & `workers.dev` |
+| `APP_BASE_URL` | `apps/api/wrangler.jsonc` (`https://anuvarnika-sarees.pages.dev`) | Base URL used to build `/admin/orders/:orderId?action=verify` Telegram deep links |
+| `R2_PUBLIC_URL` | `apps/api/wrangler.jsonc` (`https://pub-7e615863837c4d948506a2c292d9c80c.r2.dev`) | Serves uploaded saree & receipt images directly from Cloudflare R2's global CDN |
+| `CROSS_ORIGIN_COOKIES` | `apps/api/wrangler.jsonc` (`"true"` in UAT/Prod) | Enables `SameSite=None; Secure` cookies across `pages.dev` & `workers.dev` (paired with Bearer token fallback) |
 | `VITE_API_URL` | `apps/web/.env.uat` / `.env.production` | Points the frontend build to the UAT or Production Worker API URL |
+| `VITE_R2_PUBLIC_URL` | `apps/web/.env.production` | Resolves R2 asset paths directly against the public R2 CDN on the frontend |
 | `DB` (D1 Binding) | `apps/api/wrangler.jsonc` (`anuvarnika-db-uat` / `-prod`) | Serverless SQLite database (23 tables) |
 | `BUCKET` (R2 Binding) | `apps/api/wrangler.jsonc` (`anuvarnika-assets-uat` / `-prod`) | Stores saree photos & customer payment proof screenshots |
 

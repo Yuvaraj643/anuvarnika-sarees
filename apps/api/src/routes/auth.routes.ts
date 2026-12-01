@@ -195,6 +195,7 @@ authRouter.post('/verify-otp', async (c) => {
 
   return c.json({
     success: true,
+    sessionToken,
     user: {
       id: user.id,
       email: user.email,
@@ -219,6 +220,7 @@ authRouter.post('/logout', async (c) => {
 
 // Current User Profile
 authRouter.get('/me', async (c) => {
+  c.header('Cache-Control', 'no-store');
   const user = c.get('user');
   if (!user) {
     return c.json({ user: null });

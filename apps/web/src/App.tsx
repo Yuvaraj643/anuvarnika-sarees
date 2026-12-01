@@ -112,7 +112,9 @@ export const App: React.FC = () => {
 
   const handleNavigate = (view: string, payload?: any) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (view !== 'admin' && view !== 'admin-login' && window.location.pathname.startsWith('/admin')) {
+    if (view === 'admin' && !window.location.pathname.startsWith('/admin')) {
+      window.history.pushState({}, '', '/admin');
+    } else if (view !== 'admin' && view !== 'admin-login' && window.location.pathname.startsWith('/admin')) {
       window.history.pushState({}, '', '/');
     }
     setCurrentView(view);
@@ -243,7 +245,12 @@ export const App: React.FC = () => {
             )}
 
             {currentView === 'admin' && (
-              user?.role === 'admin' ? (
+              isAuthLoading ? (
+                <div className="max-w-md mx-auto px-4 py-20 text-center space-y-3">
+                  <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+                  <p className="text-xs text-ink-muted">Restoring your session...</p>
+                </div>
+              ) : user?.role === 'admin' ? (
                 <AdminDashboardView
                   onSelectProduct={handleSelectProduct}
                   onCatalogChanged={loadCatalog}
