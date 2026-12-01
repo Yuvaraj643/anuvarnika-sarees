@@ -65,7 +65,7 @@
         {
           "binding": "DB",
           "database_name": "anuvarnika-db-prod",
-          "database_id": "REPLACE_WITH_PROD_D1_DATABASE_ID",
+          "database_id": "c2a37715-dc24-458e-9e7a-6f201266197d",
           "migrations_dir": "../../packages/db/migrations"
         }
       ],

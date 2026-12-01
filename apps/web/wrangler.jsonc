@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "anuvarnika-web",
+  "name": "anuvarnika-sarees",
   "pages_build_output_dir": "dist",
   "compatibility_date": "2025-02-14"
 }
