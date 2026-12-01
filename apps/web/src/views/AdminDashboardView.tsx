@@ -587,13 +587,18 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             </div>
           </div>
 
-          {/* Navigation Links */}
-          <nav className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 no-scrollbar">
-            {navItems.map((item) => {
+          {/* Navigation Links — 2-col grid on mobile so all options are visible, vertical list on desktop */}
+          <nav
+            aria-label="Admin sections"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-col gap-2"
+          >
+            {navItems.map((item, idx) => {
               const active = activeTab === item.id;
+              const isLastOdd = idx === navItems.length - 1 && navItems.length % 2 === 1;
               return (
                 <button
                   key={item.id}
+                  type="button"
                   onClick={() => {
                     if (item.id === 'saree-editor' && activeTab !== 'saree-editor') {
                       openAddSareePage();
@@ -601,18 +606,20 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       setActiveTab(item.id);
                     }
                   }}
-                  className={`shrink-0 flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                  className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all min-w-0 ${
+                    isLastOdd ? 'col-span-2 sm:col-span-1' : ''
+                  } ${
                     active
                       ? 'bg-primary text-canvas shadow-sm font-semibold'
-                      : 'text-ink-primary hover:bg-canvas hover:text-primary'
+                      : 'bg-canvas/50 lg:bg-transparent border border-accent/15 lg:border-transparent text-ink-primary hover:bg-canvas hover:text-primary'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
-                    {item.icon}
-                    <span>{item.label}</span>
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="shrink-0">{item.icon}</span>
+                    <span className="truncate">{item.label}</span>
                   </span>
                   {item.badge ? (
-                    <span className="bg-red-500 text-white text-[11px] px-2 py-0.5 rounded-full font-bold">
+                    <span className="shrink-0 bg-red-500 text-white text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded-full font-bold">
                       {item.badge}
                     </span>
                   ) : null}
@@ -1056,7 +1063,94 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 </p>
               </div>
 
-              <div className="bg-surface rounded-2xl border border-accent/25 overflow-x-auto shadow-xs">
+              {/* Mobile Card View for Orders & Shipments */}
+              <div className="md:hidden space-y-3">
+                {orders.map((ord) => (
+                  <div
+                    key={ord.id}
+                    className="bg-surface rounded-2xl border border-accent/25 p-4 space-y-3 shadow-xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="font-mono font-bold text-primary text-sm">
+                          #{ord.orderNumber}
+                        </span>
+                        <p className="text-sm font-semibold text-ink-primary mt-0.5">
+                          {ord.shippingName}
+                        </p>
+                        <p className="text-xs text-ink-muted">
+                          {ord.shippingCity}, {ord.shippingState}
+                        </p>
+                      </div>
+                      <span className="capitalize px-2.5 py-1 rounded-full font-semibold text-[11px] bg-canvas border border-accent/30 shrink-0">
+                        {ord.status.replace(/_/g, ' ')}
+                      </span>
+                    </div>
+
+                    <div className="text-xs font-mono bg-canvas/60 border border-accent/15 rounded-xl p-2.5">
+                      {ord.shipment?.trackingUrl || ord.shipment?.awbNumber ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <a
+                            href={ord.shipment.trackingUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-primary font-bold underline break-all"
+                          >
+                            {ord.shipment.awbNumber && ord.shipment.awbNumber !== 'DIRECT-LINK'
+                              ? ord.shipment.awbNumber
+                              : 'Open Tracking Link ↗'}
+                          </a>
+                          <span className="text-[11px] text-accent uppercase">
+                            ({ord.shipment.status.replace(/_/g, ' ')})
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-ink-muted italic">Tracking not added yet</span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {!delhiveryPersonal && ord.shipment?.awbNumber && (
+                        <button
+                          onClick={() => handleSyncDelhivery(ord.id)}
+                          disabled={syncingOrderId === ord.id}
+                          className="flex-1 bg-canvas border border-accent/30 text-ink-primary px-3 py-2 rounded-xl text-xs font-semibold hover:border-primary transition"
+                        >
+                          {syncingOrderId === ord.id ? 'Syncing...' : 'Sync Delhivery'}
+                        </button>
+                      )}
+                      <button
+                        onClick={() => {
+                          setShipmentModalOrder(ord);
+                          setShipmentForm({
+                            awbNumber:
+                              ord.shipment?.awbNumber === 'DIRECT-LINK'
+                                ? ''
+                                : ord.shipment?.awbNumber || '',
+                            trackingUrl: ord.shipment?.trackingUrl || '',
+                            courierName: 'Delhivery',
+                            status: (ord.shipment?.status as any) || 'booked',
+                            location: '',
+                            remarks: '',
+                          });
+                        }}
+                        className="flex-1 bg-primary text-canvas px-3.5 py-2 rounded-xl text-xs font-semibold hover:bg-primary-hover shadow-xs transition"
+                      >
+                        {ord.shipment
+                          ? delhiveryPersonal
+                            ? 'Update Link'
+                            : 'Update AWB'
+                          : delhiveryPersonal
+                          ? 'Add Tracking Link'
+                          : 'Add Delhivery ID'}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block bg-surface rounded-2xl border border-accent/25 overflow-x-auto shadow-xs">
                 <table className="w-full text-sm text-left min-w-[680px]">
                   <thead className="bg-canvas border-b border-accent/20 text-accent uppercase font-bold text-xs tracking-wider">
                     <tr>
@@ -1168,7 +1262,97 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 </button>
               </div>
 
-              <div className="bg-surface rounded-2xl border border-accent/25 overflow-x-auto shadow-xs">
+              {/* Mobile Card View for Saree Catalog */}
+              <div className="md:hidden space-y-3">
+                {catalogProducts.length === 0 ? (
+                  <div className="bg-surface rounded-2xl border border-accent/25 p-8 text-center text-sm text-ink-muted">
+                    No sarees added yet. Tap <strong>Add New Saree</strong> to publish your first piece!
+                  </div>
+                ) : (
+                  catalogProducts.map((p) => (
+                    <div
+                      key={p.id}
+                      className="bg-surface rounded-2xl border border-accent/25 p-4 space-y-3 shadow-xs"
+                    >
+                      <div className="flex items-start gap-3">
+                        {p.images?.[0]?.imageUrl ? (
+                          <img
+                            src={p.images[0].imageUrl}
+                            alt=""
+                            className="w-14 h-16 object-cover rounded-lg border border-accent/20 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-14 h-16 rounded-lg bg-canvas border border-accent/20 shrink-0" />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <strong className="font-serif text-base text-ink-primary block truncate">
+                            {p.title}
+                          </strong>
+                          <p className="text-xs text-ink-muted">
+                            {p.fabric || 'Handloom'} • {p.variants?.filter((v: any) => v.isActive !== false).length || 0} variant(s)
+                          </p>
+                          <div className="flex items-center gap-3 mt-1">
+                            <span className="font-bold text-primary font-sans tabular-nums text-sm">
+                              {formatRupees(p.basePricePaise)}
+                            </span>
+                            <span
+                              className={`text-xs font-semibold ${
+                                p.availableStock <= 3 ? 'text-secondary' : 'text-emerald-700'
+                              }`}
+                            >
+                              {p.availableStock} left
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-accent/15">
+                        <button
+                          onClick={() => handleTogglePriority(p.id, p.isPinned)}
+                          className={`p-2 rounded-lg border transition ${
+                            p.isPinned
+                              ? 'bg-primary text-canvas border-primary shadow-xs'
+                              : 'bg-canvas text-ink-muted border-accent/30 hover:border-primary'
+                          }`}
+                          title="Toggle Pin to Top"
+                        >
+                          <Pin className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleToggleOutOfStock(p.id, p.isOutOfStock)}
+                          className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                            p.isOutOfStock
+                              ? 'bg-red-100 text-red-800'
+                              : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
+                          {p.isOutOfStock ? 'Sold Out' : 'Available'}
+                        </button>
+                        <div className="flex-1" />
+                        <button
+                          onClick={() => openEditSareePage(p)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-canvas border border-accent/30 hover:border-primary text-ink-primary text-xs font-semibold"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        {p.status !== 'archived' && (
+                          <button
+                            onClick={() => handleArchiveProduct(p.id, p.title)}
+                            className="inline-flex items-center p-2 rounded-lg text-red-700 hover:bg-red-50"
+                            title="Archive Saree"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block bg-surface rounded-2xl border border-accent/25 overflow-x-auto shadow-xs">
                 <table className="w-full text-sm text-left min-w-[740px]">
                   <thead className="bg-canvas border-b border-accent/20 text-accent uppercase font-bold text-xs tracking-wider">
                     <tr>
