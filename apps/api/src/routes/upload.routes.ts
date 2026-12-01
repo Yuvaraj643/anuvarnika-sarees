@@ -31,9 +31,10 @@ uploadRouter.post('/', async (c) => {
       });
     }
 
+    const requestOrigin = new URL(c.req.url).origin;
     const publicUrl = c.env.R2_PUBLIC_URL
-      ? `${c.env.R2_PUBLIC_URL}/${key}`
-      : `/api/upload/${key}`;
+      ? `${c.env.R2_PUBLIC_URL.replace(/\/+$/, '')}/${key}`
+      : `${requestOrigin}/api/upload/${key}`;
 
     return c.json({
       success: true,
@@ -63,8 +64,13 @@ uploadRouter.get('/:key{.+}', async (c) => {
 
   const headers = new Headers();
   object.writeHttpMetadata(headers);
+  if (!headers.has('content-type')) {
+    headers.set('content-type', 'application/octet-stream');
+  }
   headers.set('etag', object.httpEtag);
   headers.set('cache-control', 'public, max-age=31536000, immutable');
+  headers.set('access-control-allow-origin', '*');
+  headers.set('cross-origin-resource-policy', 'cross-origin');
 
   return new Response(object.body, { headers });
 });

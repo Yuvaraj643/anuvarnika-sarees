@@ -7,7 +7,38 @@ import {
   AnalyticsSummaryDTO,
 } from '@anuvarnika/shared';
 
-const BASE_URL = (import.meta as any).env?.VITE_API_URL || '';
+const BASE_URL = ((import.meta as any).env?.VITE_API_URL || '').replace(/\/+$/, '');
+
+/**
+ * Resolves relative `/api/...` asset URLs (e.g., `/api/upload/uploads/...` stored in D1)
+ * against the Worker API origin (`VITE_API_URL`) so images load on cross-origin Pages deployments.
+ */
+export function resolveAssetUrl(url?: string | null): string {
+  if (!url) return '';
+  if (url.startsWith('/api/')) {
+    return `${BASE_URL}${url}`;
+  }
+  return url;
+}
+
+function normalizeProductAssets<T extends { images?: any[]; variants?: any[] }>(product: T): T {
+  if (!product) return product;
+  return {
+    ...product,
+    images: Array.isArray(product.images)
+      ? product.images.map((img) => ({
+          ...img,
+          imageUrl: resolveAssetUrl(img.imageUrl),
+        }))
+      : product.images,
+    variants: Array.isArray(product.variants)
+      ? product.variants.map((v) => ({
+          ...v,
+          imageUrl: v.imageUrl ? resolveAssetUrl(v.imageUrl) : v.imageUrl,
+        }))
+      : product.variants,
+  };
+}
 
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE_URL}${url}`, {
@@ -51,11 +82,21 @@ export const api = {
 
   // Catalog
   getCategories: () => fetchJson<{ categories: CategoryDTO[] }>('/api/categories'),
-  getProducts: (params?: Record<string, string>) => {
+  getProducts: async (params?: Record<string, string>) => {
     const query = new URLSearchParams(params).toString();
-    return fetchJson<{ products: ProductDTO[]; count: number }>(`/api/products${query ? `?${query}` : ''}`);
+    const res = await fetchJson<{ products: ProductDTO[]; count: number }>(`/api/products${query ? `?${query}` : ''}`);
+    return {
+      ...res,
+      products: res.products.map(normalizeProductAssets),
+    };
   },
-  getProductBySlug: (slug: string) => fetchJson<{ product: ProductDTO }>(`/api/products/${slug}`),
+  getProductBySlug: async (slug: string) => {
+    const res = await fetchJson<{ product: ProductDTO }>(`/api/products/${slug}`);
+    return {
+      ...res,
+      product: normalizeProductAssets(res.product),
+    };
+  },
   recordProductView: (productId: string) =>
     fetchJson<{ success: boolean }>(`/api/products/${productId}/view`, { method: 'POST' }),
 
@@ -124,7 +165,13 @@ export const api = {
         body: JSON.stringify(payload),
       }
     ),
-  getAdminProducts: () => fetchJson<{ products: any[] }>('/api/admin/products'),
+  getAdminProducts: async () => {
+    const res = await fetchJson<{ products: any[] }>('/api/admin/products');
+    return {
+      ...res,
+      products: res.products.map(normalizeProductAssets),
+    };
+  },
   createAdminProduct: (payload: any) =>
     fetchJson<{ success: boolean; productId: string; message: string }>('/api/admin/products', {
       method: 'POST',
@@ -200,6 +247,9 @@ export const api = {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Upload failed');
-    return data as { success: boolean; key: string; url: string };
+    return {
+      ...data,
+      url: resolveAssetUrl(data.url),
+    } as { success: boolean; key: string; url: string };
   },
 };

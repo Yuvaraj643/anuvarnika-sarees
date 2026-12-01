@@ -40,7 +40,7 @@ import {
   ProductDTO,
   formatRupees,
 } from '@anuvarnika/shared';
-import { api } from '../lib/api.js';
+import { api, resolveAssetUrl } from '../lib/api.js';
 import { useThemeStore } from '../store/useThemeStore.js';
 
 interface AdminDashboardViewProps {
@@ -1010,7 +1010,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                                 <p>
                                   <strong>Payment Proof:</strong>{' '}
                                   <a
-                                    href={`/api/upload/${order.payment.proofR2Key}`}
+                                    href={resolveAssetUrl(`/api/upload/${order.payment.proofR2Key}`)}
                                     target="_blank"
                                     rel="noreferrer"
                                     className="text-primary underline font-semibold"
