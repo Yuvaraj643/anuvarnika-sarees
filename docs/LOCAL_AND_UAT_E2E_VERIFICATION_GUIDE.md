@@ -128,7 +128,7 @@ SELECT id, order_number, status, reservation_expires_at FROM orders ORDER BY cre
 ### Step-by-Step Test (Zero Real Money Spent)
 1. Place a fresh order as customer → you land on the **Direct UPI Payment** screen.
 2. **Verify UI:**
-   - Dynamic QR code is rendered for `upi://pay?pa=anuvarnika@okaxis&pn=AnuVarnika+Sarees&am=<INR>&cu=INR&tn=Order+<AVS-...>`.
+   - Dynamic QR code is rendered for `upi://pay?pa=chitralaanusha@ybl&pn=AnuVarnika+Sarees&am=<INR>&cu=INR&tn=Order+<AVS-...>`.
    - **Do NOT pay real money.**
 3. **Optional Screenshot Upload (R2):**
    - Select any sample `.jpg` or `.png` image as payment proof.

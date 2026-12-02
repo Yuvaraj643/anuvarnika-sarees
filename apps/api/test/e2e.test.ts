@@ -13,7 +13,7 @@ test('AnuVarnika E-Commerce API End-to-End Test Suite', async (t) => {
     DB: mockD1,
     ENVIRONMENT: 'development',
     STORE_NAME: 'AnuVarnika Sarees',
-    UPI_ID: 'anuvarnika@okaxis',
+    UPI_ID: 'chitralaanusha@ybl',
     ADMIN_EMAIL: 'anuvarnika.sarees@gmail.com',
     SESSION_SECRET: 'test-secret-minimum-32-characters-for-tests',
   };
@@ -302,13 +302,13 @@ test('AnuVarnika E-Commerce API End-to-End Test Suite', async (t) => {
   await t.test('7. Direct UPI Payment: UTR Submission, Duplicate Blocking & Admin Notification', async () => {
     // Generate valid UPI Payment URL helper check
     const upiUrl = generateUpiUrl({
-      upiId: 'anuvarnika@okaxis',
+      upiId: 'chitralaanusha@ybl',
       payeeName: 'AnuVarnika Sarees',
       amountPaise: 3649800,
       orderNumber: createdOrderNumber,
     });
     assert.ok(upiUrl.startsWith('upi://pay?'));
-    assert.ok(upiUrl.includes('pa=anuvarnika%40okaxis'));
+    assert.ok(upiUrl.includes('pa=chitralaanusha%40ybl'));
 
     // Submit Valid 12-digit UTR
     const utr = '123456789012';

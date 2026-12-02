@@ -14,7 +14,7 @@ test('Telegram Owner Alerts & Atomic D1 Visitor Counter', async (t) => {
     DB: mockD1,
     ENVIRONMENT: 'development',
     STORE_NAME: 'AnuVarnika Sarees',
-    UPI_ID: 'anuvarnika@okaxis',
+    UPI_ID: 'chitralaanusha@ybl',
     ADMIN_EMAIL: 'anuvarnika.sarees@gmail.com',
     SESSION_SECRET: 'test-secret-minimum-32-characters-for-tests',
     APP_BASE_URL: 'https://anuvarnikasarees.pages.dev',

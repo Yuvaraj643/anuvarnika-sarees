@@ -18,7 +18,7 @@ INSERT OR IGNORE INTO store_settings (id, key, value_json, updated_at)
 VALUES (
   'setting_general',
   'general',
-  '{"storeName":"AnuVarnika Sarees","tagline":"Timeless Handcrafted Silks & Heritage Weaves","upiId":"anuvarnika@okaxis","payeeName":"AnuVarnika Sarees","supportEmail":"care@anuvarnika.com","adminNotificationEmail":"anuvarnika.sarees@gmail.com","supportPhone":"+91 98401 23456","freeShippingThresholdPaise":299900,"defaultShippingChargePaise":15000,"delhiveryEnabled":true,"announcementText":"✨ Festive Heritage Weaves: Use code FESTIVE10 for 10% off | Free Insured Shipping across India on orders above ₹2,999"}',
+  '{"storeName":"AnuVarnika Sarees","tagline":"Timeless Handcrafted Silks & Heritage Weaves","upiId":"chitralaanusha@ybl","payeeName":"AnuVarnika Sarees","supportEmail":"care@anuvarnika.com","adminNotificationEmail":"anuvarnika.sarees@gmail.com","supportPhone":"+91 98401 23456","freeShippingThresholdPaise":299900,"defaultShippingChargePaise":15000,"delhiveryEnabled":true,"announcementText":"✨ Festive Heritage Weaves: Use code FESTIVE10 for 10% off | Free Insured Shipping across India on orders above ₹2,999"}',
   1740000000000
 );
 

@@ -85,7 +85,7 @@ Please share or confirm the following items before we provision UAT and Producti
    - Upon parcel booking, copy the Waybill / AWB Number (e.g., `1234567890123`) and paste it into **Admin Hub → Delhivery & Orders**.
    - The store automatically generates the direct official Delhivery tracking portal link (`https://www.delhivery.com/track/package/${awb}`) for customers on their **My Orders** screen.
 5. **Official Business UPI & Contact Details:**
-   - Exact **UPI ID** (e.g., `anuvarnika@okaxis`) and **Payee Name** to receive payments.
+   - Exact **UPI ID** (e.g., `chitralaanusha@ybl`) and **Payee Name** to receive payments.
    - Official **Support Phone Number** & **Announcement Bar Message** (can also be edited anytime inside Admin Settings).
 6. **Initial Saree Catalog (Optional for Launch):**
    - Production starts completely clean (`0` demo products). You can add your sarees directly after launch from **Admin Hub → Add New Saree**, or share photos, titles, prices, and stock counts if you want them pre-loaded.

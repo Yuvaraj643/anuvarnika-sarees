@@ -118,7 +118,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [coupons, setCoupons] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
   const [storeSettings, setStoreSettings] = useState<any>({
-    upiId: 'anuvarnika@okaxis',
+    upiId: 'chitralaanusha@ybl',
     payeeName: 'AnuVarnika Sarees',
     announcementText: '',
     shippingFeeEnabled: true,

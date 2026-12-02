@@ -260,7 +260,7 @@ ordersRouter.post('/', requireAuth, async (c) => {
     ]);
   }
 
-  const upiId = c.env.UPI_ID || 'anuvarnika@okaxis';
+  const upiId = c.env.UPI_ID || 'chitralaanusha@ybl';
 
   // Send Order Placed Email via Gmail REST API
   await sendOrderPlacedEmail(
@@ -373,7 +373,7 @@ ordersRouter.get('/:orderNumber', async (c) => {
     } catch (e) {}
   }
 
-  const upiId = c.env.UPI_ID || 'anuvarnika@okaxis';
+  const upiId = c.env.UPI_ID || 'chitralaanusha@ybl';
 
   return c.json({
     order: {
@@ -424,7 +424,7 @@ async function handlePaymentProofSubmission(c: any, orderId: string) {
     );
   }
 
-  const upiIdUsed = c.env.UPI_ID || 'anuvarnika@okaxis';
+  const upiIdUsed = c.env.UPI_ID || 'chitralaanusha@ybl';
   const paymentId = `pay_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
   if (existingUtr && existingUtr.orderId === order.id) {

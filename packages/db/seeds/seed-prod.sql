@@ -20,7 +20,7 @@ INSERT OR IGNORE INTO store_settings (id, key, value_json, updated_at)
 VALUES (
   'setting_general',
   'general',
-  '{"storeName":"AnuVarnika Sarees","tagline":"Timeless Silk Sarees","upiId":"anuvarnika@okaxis","payeeName":"AnuVarnika Sarees","supportEmail":"anuvarnika.sarees@gmail.com","adminNotificationEmail":"anuvarnika.sarees@gmail.com","supportPhone":"+91 70136 22760","instagramHandle":"@anuvarnika_sarees","freeShippingThresholdPaise":299900,"defaultShippingChargePaise":15000,"delhiveryEnabled":true,"announcementText":"✨ Free Insured Shipping across Andhra Pradesh & Telangana on orders above ₹2,999"}',
+  '{"storeName":"AnuVarnika Sarees","tagline":"Timeless Silk Sarees","upiId":"chitralaanusha@ybl","payeeName":"AnuVarnika Sarees","supportEmail":"anuvarnika.sarees@gmail.com","adminNotificationEmail":"anuvarnika.sarees@gmail.com","supportPhone":"+91 70136 22760","instagramHandle":"@anuvarnika_sarees","freeShippingThresholdPaise":299900,"defaultShippingChargePaise":15000,"delhiveryEnabled":true,"announcementText":"✨ Free Insured Shipping across Andhra Pradesh & Telangana on orders above ₹2,999"}',
   1740000000000
 );
 

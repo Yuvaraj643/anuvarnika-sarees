@@ -85,7 +85,7 @@ The visual identity is derived directly from the AnuVarnika brand mark:
 
 ### 💳 Direct UPI QR + Instant Admin Alert + Manual Approval Workflow
 - Zero payment gateway commission or fees.
-- NPCI-compliant UPI payment URL and dynamic QR code generated with payee name ("AnuVarnika Sarees"), recipient UPI ID (`anuvarnika@okaxis`), order reference, and payable amount in INR.
+- NPCI-compliant UPI payment URL and dynamic QR code generated with payee name ("AnuVarnika Sarees"), recipient UPI ID (`chitralaanusha@ybl`), order reference, and payable amount in INR.
 - Customer submits their **12-digit UTR / transaction reference number** (and optional proof screenshot uploaded to Cloudflare R2).
 - Unique database constraint on `utr_reference` blocks duplicate or replay submissions.
 - Submission triggers an **Instant Telegram Bot Owner Alert** (with a 1-tap `✅ Open & Approve Order` deep link to `/admin/orders/:orderId?action=verify`) + an in-app D1 `admin_notifications` bell alert in Admin Hub (no owner alert emails are sent for UTR submissions).
@@ -215,7 +215,7 @@ pnpm wrangler pages deploy apps/web/dist --project-name anuvarnika-sarees
 
 - **Admin Account**: `admin@anuvarnika.com` (Receives instant UTR alerts and has full access to the Admin Command Hub & Theme Studio).
 - **Demo Customer**: `priya.sharma@example.com` (Pre-seeded with delivered orders for testing verified reviews).
-- **Default Owner UPI ID**: `anuvarnika@okaxis`
+- **Default Owner UPI ID**: `chitralaanusha@ybl`
 - **Active Promotional Coupons**:
   - `FESTIVE10`: 10% off up to ₹1,500 on minimum order ₹3,000
   - `WELCOME500`: Flat ₹500 off on minimum order ₹4,000
