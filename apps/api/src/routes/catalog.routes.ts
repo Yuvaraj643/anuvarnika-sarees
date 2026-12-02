@@ -310,10 +310,23 @@ catalogRouter.get('/shipping/check-pin', async (c) => {
   const db = getDb(c.env);
   const prefix2 = pin.substring(0, 2);
 
-  // Check exact pin first, then 2-digit prefix, then national fallback
-  const zones = await db.query.shippingZones.findMany({
-    where: eq(schema.shippingZones.isServiceable, true),
-  });
+  const [zones, settingRow] = await Promise.all([
+    db.query.shippingZones.findMany({
+      where: eq(schema.shippingZones.isServiceable, true),
+    }),
+    db.query.storeSettings.findFirst({
+      where: eq(schema.storeSettings.key, 'general'),
+    }),
+  ]);
+
+  let storeCfg: any = {};
+  if (settingRow?.valueJson) {
+    try {
+      storeCfg = JSON.parse(settingRow.valueJson);
+    } catch {}
+  }
+
+  const shippingFeeEnabled = storeCfg.shippingFeeEnabled !== false;
 
   const matched =
     zones.find((z) => z.pinCodeExact === pin) ||
@@ -330,9 +343,40 @@ catalogRouter.get('/shipping/check-pin', async (c) => {
   return c.json({
     serviceable: true,
     state: matched.state,
-    shippingChargePaise: matched.shippingChargePaise,
-    freeShippingThresholdPaise: matched.freeShippingThresholdPaise,
+    shippingChargePaise: shippingFeeEnabled
+      ? storeCfg.defaultShippingChargePaise ?? matched.shippingChargePaise
+      : 0,
+    freeShippingThresholdPaise:
+      storeCfg.freeShippingThresholdPaise ?? matched.freeShippingThresholdPaise,
     estimatedDays: matched.estimatedDays,
     message: `Delivery is available for PIN ${pin} (${matched.state}).`,
+  });
+});
+
+// Public Storefront Shipping & Announcement Config
+catalogRouter.get('/settings/public', async (c) => {
+  const db = getDb(c.env);
+  const row = await db.query.storeSettings.findFirst({
+    where: eq(schema.storeSettings.key, 'general'),
+  });
+  let settings: any = {};
+  if (row?.valueJson) {
+    try {
+      settings = JSON.parse(row.valueJson);
+    } catch {}
+  }
+
+  c.header('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
+  return c.json({
+    shippingFeeEnabled: settings.shippingFeeEnabled !== false,
+    defaultShippingChargePaise:
+      typeof settings.defaultShippingChargePaise === 'number'
+        ? settings.defaultShippingChargePaise
+        : 15000,
+    freeShippingThresholdPaise:
+      typeof settings.freeShippingThresholdPaise === 'number'
+        ? settings.freeShippingThresholdPaise
+        : 299900,
+    announcementText: settings.announcementText || undefined,
   });
 });

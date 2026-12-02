@@ -24,12 +24,14 @@ import { ContactUsView } from './views/ContactUsView.js';
 
 import { useThemeStore } from './store/useThemeStore.js';
 import { useAuthStore } from './store/useAuthStore.js';
+import { useCartStore } from './store/useCartStore.js';
 import { api } from './lib/api.js';
 import { ProductDTO, CategoryDTO } from '@anuvarnika/shared';
 
 export const App: React.FC = () => {
   const { initTheme } = useThemeStore();
   const { user, isLoading: isAuthLoading, fetchMe, openLoginModal } = useAuthStore();
+  const { loadShippingConfig } = useCartStore();
 
   const [currentView, setCurrentView] = useState<string>('home');
   const [viewPayload, setViewPayload] = useState<any>({});
@@ -91,6 +93,7 @@ export const App: React.FC = () => {
     initTheme();
     fetchMe();
     loadCatalog();
+    loadShippingConfig();
     syncRouteFromUrl();
 
     const onPopState = () => syncRouteFromUrl();

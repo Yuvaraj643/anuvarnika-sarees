@@ -42,6 +42,7 @@ import {
 } from '@anuvarnika/shared';
 import { api, resolveAssetUrl } from '../lib/api.js';
 import { useThemeStore } from '../store/useThemeStore.js';
+import { useCartStore } from '../store/useCartStore.js';
 
 interface AdminDashboardViewProps {
   onSelectProduct?: (product: ProductDTO) => void;
@@ -120,6 +121,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     upiId: 'anuvarnika@okaxis',
     payeeName: 'AnuVarnika Sarees',
     announcementText: '',
+    shippingFeeEnabled: true,
     freeShippingThresholdPaise: 299900,
     defaultShippingChargePaise: 15000,
   });
@@ -529,6 +531,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     e.preventDefault();
     try {
       await api.updateAdminSettings(storeSettings);
+      await useCartStore.getState().loadShippingConfig();
       setSettingsSaved(true);
       setTimeout(() => setSettingsSaved(false), 2500);
     } catch (err: any) {
@@ -1978,35 +1981,78 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block font-semibold mb-1">Free Shipping Above (₹)</label>
-                      <input
-                        type="number"
-                        value={Math.round((storeSettings.freeShippingThresholdPaise || 299900) / 100)}
-                        onChange={(e) =>
+                  <div className="p-3.5 rounded-xl bg-canvas border border-accent/25 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <span className="font-semibold text-ink-primary block">
+                          Charge Delivery Fee (Optional)
+                        </span>
+                        <span className="text-xs text-ink-muted">
+                          {storeSettings.shippingFeeEnabled !== false
+                            ? 'Delivery fee applies below the free-shipping threshold.'
+                            : 'Disabled: All orders get FREE delivery (₹0).'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={storeSettings.shippingFeeEnabled !== false}
+                        onClick={() =>
                           setStoreSettings({
                             ...storeSettings,
-                            freeShippingThresholdPaise: Number(e.target.value) * 100,
+                            shippingFeeEnabled: storeSettings.shippingFeeEnabled === false,
                           })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-accent/30"
-                      />
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                          storeSettings.shippingFeeEnabled !== false
+                            ? 'bg-primary'
+                            : 'bg-ink-muted/30'
+                        }`}
+                      >
+                        <span
+                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                            storeSettings.shippingFeeEnabled !== false
+                              ? 'translate-x-5'
+                              : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
                     </div>
-                    <div>
-                      <label className="block font-semibold mb-1">Default Shipping Fee (₹)</label>
-                      <input
-                        type="number"
-                        value={Math.round((storeSettings.defaultShippingChargePaise || 15000) / 100)}
-                        onChange={(e) =>
-                          setStoreSettings({
-                            ...storeSettings,
-                            defaultShippingChargePaise: Number(e.target.value) * 100,
-                          })
-                        }
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-accent/30"
-                      />
-                    </div>
+
+                    {storeSettings.shippingFeeEnabled !== false && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                          <label className="block font-semibold mb-1">Free Shipping Above (₹)</label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={Math.round((storeSettings.freeShippingThresholdPaise ?? 299900) / 100)}
+                            onChange={(e) =>
+                              setStoreSettings({
+                                ...storeSettings,
+                                freeShippingThresholdPaise: Math.max(0, Number(e.target.value)) * 100,
+                              })
+                            }
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-accent/30"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-semibold mb-1">Delivery Fee (₹)</label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={Math.round((storeSettings.defaultShippingChargePaise ?? 15000) / 100)}
+                            onChange={(e) =>
+                              setStoreSettings({
+                                ...storeSettings,
+                                defaultShippingChargePaise: Math.max(0, Number(e.target.value)) * 100,
+                              })
+                            }
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-accent/30"
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 

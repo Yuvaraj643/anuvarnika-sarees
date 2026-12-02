@@ -1,6 +1,13 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { ProductVariantDTO, ProductDTO } from '@anuvarnika/shared';
+import { api } from '../lib/api.js';
+
+export interface ShippingConfig {
+  shippingFeeEnabled: boolean;
+  defaultShippingChargePaise: number;
+  freeShippingThresholdPaise: number;
+}
 
 export interface CartItem {
   variantId: string;
@@ -21,6 +28,8 @@ interface CartState {
   isDrawerOpen: boolean;
   couponCode: string | null;
   couponDiscountPaise: number;
+  shippingConfig: ShippingConfig;
+  loadShippingConfig: () => Promise<void>;
   openDrawer: () => void;
   closeDrawer: () => void;
   addItem: (product: ProductDTO, variant: ProductVariantDTO, quantity?: number) => void;
@@ -29,6 +38,7 @@ interface CartState {
   setCoupon: (code: string | null, discountPaise: number) => void;
   clearCart: () => void;
   getSubtotalPaise: () => number;
+  getShippingFeePaise: () => number;
   getTotalPaise: (shippingFeePaise?: number) => number;
 }
 
@@ -39,6 +49,26 @@ export const useCartStore = create<CartState>()(
       isDrawerOpen: false,
       couponCode: null,
       couponDiscountPaise: 0,
+      shippingConfig: {
+        shippingFeeEnabled: true,
+        defaultShippingChargePaise: 15000,
+        freeShippingThresholdPaise: 299900,
+      },
+
+      loadShippingConfig: async () => {
+        try {
+          const cfg = await api.getPublicSettings();
+          set({
+            shippingConfig: {
+              shippingFeeEnabled: cfg.shippingFeeEnabled !== false,
+              defaultShippingChargePaise: cfg.defaultShippingChargePaise ?? 15000,
+              freeShippingThresholdPaise: cfg.freeShippingThresholdPaise ?? 299900,
+            },
+          });
+        } catch {
+          // Keep defaults if offline
+        }
+      },
 
       openDrawer: () => set({ isDrawerOpen: true }),
       closeDrawer: () => set({ isDrawerOpen: false }),
@@ -112,6 +142,14 @@ export const useCartStore = create<CartState>()(
 
       getSubtotalPaise: () => {
         return get().items.reduce((sum, item) => sum + item.pricePaise * item.quantity, 0);
+      },
+
+      getShippingFeePaise: () => {
+        const subtotal = get().getSubtotalPaise();
+        const cfg = get().shippingConfig;
+        if (!cfg.shippingFeeEnabled || subtotal === 0) return 0;
+        if (subtotal >= cfg.freeShippingThresholdPaise) return 0;
+        return cfg.defaultShippingChargePaise;
       },
 
       getTotalPaise: (shippingFeePaise = 0) => {

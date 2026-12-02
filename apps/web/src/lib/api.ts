@@ -342,12 +342,22 @@ export const api = {
     fetchJson<{ success: boolean; message: string }>(`/api/admin/coupons/${id}`, {
       method: 'DELETE',
     }),
+  getPublicSettings: () =>
+    cachedFetchJson<{
+      shippingFeeEnabled: boolean;
+      defaultShippingChargePaise: number;
+      freeShippingThresholdPaise: number;
+      announcementText?: string;
+    }>('/api/settings/public', 60_000),
   getAdminSettings: () => fetchJson<{ settings: any }>('/api/admin/settings'),
-  updateAdminSettings: (payload: any) =>
-    fetchJson<{ success: boolean; settings: any }>('/api/admin/settings', {
+  updateAdminSettings: async (payload: any) => {
+    const res = await fetchJson<{ success: boolean; settings: any }>('/api/admin/settings', {
       method: 'PUT',
       body: JSON.stringify(payload),
-    }),
+    });
+    invalidateApiCache('/api/settings/public');
+    return res;
+  },
   getAdminReviews: () => fetchJson<{ reviews: any[] }>('/api/admin/reviews'),
   moderateReview: (id: string, isApproved: boolean) =>
     fetchJson<{ success: boolean }>(`/api/admin/reviews/${id}`, {

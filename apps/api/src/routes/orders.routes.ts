@@ -134,15 +134,36 @@ ordersRouter.post('/', requireAuth, async (c) => {
     }
   }
 
-  // Shipping Fee Calculation
+  // Shipping Fee Calculation (honors Admin Store Settings + Shipping Zones)
   let shippingFeePaise = 0;
-  const shippingZone = await db.query.shippingZones.findFirst({
-    where: eq(schema.shippingZones.pinCodePrefix, shipping.pincode.substring(0, 2)),
-  });
+  const [shippingZone, settingRow] = await Promise.all([
+    db.query.shippingZones.findFirst({
+      where: eq(schema.shippingZones.pinCodePrefix, shipping.pincode.substring(0, 2)),
+    }),
+    db.query.storeSettings.findFirst({
+      where: eq(schema.storeSettings.key, 'general'),
+    }),
+  ]);
 
-  const freeThreshold = shippingZone?.freeShippingThresholdPaise ?? 299900;
-  if (subtotalPaise < freeThreshold) {
-    shippingFeePaise = shippingZone?.shippingChargePaise ?? 15000;
+  let storeCfg: any = {};
+  if (settingRow?.valueJson) {
+    try {
+      storeCfg = JSON.parse(settingRow.valueJson);
+    } catch {}
+  }
+
+  const shippingFeeEnabled = storeCfg.shippingFeeEnabled !== false;
+  if (shippingFeeEnabled) {
+    const freeThreshold =
+      typeof storeCfg.freeShippingThresholdPaise === 'number'
+        ? storeCfg.freeShippingThresholdPaise
+        : shippingZone?.freeShippingThresholdPaise ?? 299900;
+    if (subtotalPaise < freeThreshold) {
+      shippingFeePaise =
+        typeof storeCfg.defaultShippingChargePaise === 'number'
+          ? storeCfg.defaultShippingChargePaise
+          : shippingZone?.shippingChargePaise ?? 15000;
+    }
   }
 
   const totalPaise = Math.max(0, subtotalPaise - discountPaise + shippingFeePaise);

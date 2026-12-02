@@ -20,6 +20,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate, onProceedToC
     updateQuantity,
     removeItem,
     getSubtotalPaise,
+    getShippingFeePaise,
+    shippingConfig,
     couponCode,
     couponDiscountPaise,
     setCoupon,
@@ -43,11 +45,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate, onProceedToC
   }, [isDrawerOpen]);
 
   const subtotalPaise = getSubtotalPaise();
-  const freeShippingThresholdPaise = 299900; // ₹2,999
-  const amountNeededForFreeShipping = Math.max(0, freeShippingThresholdPaise - subtotalPaise);
-  const progressPercent = Math.min(100, Math.round((subtotalPaise / freeShippingThresholdPaise) * 100));
+  const freeShippingThresholdPaise = shippingConfig.shippingFeeEnabled
+    ? shippingConfig.freeShippingThresholdPaise
+    : 0;
+  const amountNeededForFreeShipping =
+    freeShippingThresholdPaise > 0
+      ? Math.max(0, freeShippingThresholdPaise - subtotalPaise)
+      : 0;
+  const progressPercent =
+    freeShippingThresholdPaise > 0
+      ? Math.min(100, Math.round((subtotalPaise / freeShippingThresholdPaise) * 100))
+      : 100;
 
-  const shippingFeePaise = subtotalPaise >= freeShippingThresholdPaise || subtotalPaise === 0 ? 0 : 15000;
+  const shippingFeePaise = getShippingFeePaise();
   const totalPayablePaise = Math.max(0, subtotalPaise - couponDiscountPaise + shippingFeePaise);
 
   const handleApplyCoupon = async (e: React.FormEvent) => {

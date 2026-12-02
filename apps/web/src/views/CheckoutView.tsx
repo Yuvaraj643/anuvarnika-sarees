@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck,
   Copy,
@@ -23,7 +23,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   onOrderCompleted,
   onBackToShop,
 }) => {
-  const { items, couponCode, getSubtotalPaise, getTotalPaise, clearCart } = useCartStore();
+  const { items, couponCode, getSubtotalPaise, getShippingFeePaise, getTotalPaise, clearCart } =
+    useCartStore();
   const { user } = useAuthStore();
 
   const [shipping, setShipping] = useState({
@@ -32,11 +33,21 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     email: user?.email || '',
     addressLine1: '',
     addressLine2: '',
-    city: 'Chennai',
-    state: 'Tamil Nadu',
-    pincode: '600040',
+    city: 'Hyderabad',
+    state: 'Telangana',
+    pincode: '500001',
     customerNotes: '',
   });
+
+  useEffect(() => {
+    if (!user) return;
+    setShipping((prev) => ({
+      ...prev,
+      email: user.email || prev.email,
+      name: prev.name || user.name || '',
+      phone: prev.phone || user.phone || '',
+    }));
+  }, [user]);
 
   const [step, setStep] = useState<'address' | 'payment' | 'completed'>('address');
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
@@ -56,13 +67,13 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const [orderError, setOrderError] = useState<string | null>(null);
 
   const subtotalPaise = getSubtotalPaise();
-  const isFreeShipping = subtotalPaise >= 299900;
-  const shippingFeePaise = isFreeShipping ? 0 : 15000;
+  const shippingFeePaise = getShippingFeePaise();
   const totalPaise = getTotalPaise(shippingFeePaise);
 
   const handleCreateOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!shipping.name || !shipping.phone || !shipping.email || !shipping.addressLine1 || !shipping.pincode) {
+    const resolvedEmail = (user?.email || shipping.email).trim();
+    if (!shipping.name || !shipping.phone || !resolvedEmail || !shipping.addressLine1 || !shipping.pincode) {
       setOrderError('Please fill out all required shipping address fields');
       return;
     }
@@ -74,7 +85,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       const orderPayload = {
         items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
         couponCode: couponCode || undefined,
-        shipping,
+        shipping: {
+          ...shipping,
+          email: resolvedEmail,
+        },
       };
 
       const res = await api.createOrder(orderPayload);
@@ -225,19 +239,31 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               </div>
             </div>
 
-            <div className="text-xs">
-              <label className="block font-semibold text-ink-primary mb-1">
-                Email Address for Order Updates <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="email"
-                required
-                placeholder="priya@example.com"
-                value={shipping.email}
-                onChange={(e) => setShipping({ ...shipping, email: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg bg-canvas border border-accent/30 text-ink-primary focus:outline-none focus:border-primary"
-              />
-            </div>
+            {user?.email ? (
+              <div className="text-xs flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-emerald-50/80 border border-emerald-200 text-emerald-900">
+                <span>
+                  Order updates &amp; receipt will be sent to{' '}
+                  <strong className="font-semibold">{user.email}</strong>
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                  Verified
+                </span>
+              </div>
+            ) : (
+              <div className="text-xs">
+                <label className="block font-semibold text-ink-primary mb-1">
+                  Email Address for Order Updates <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="email"
+                  required
+                  placeholder="priya@example.com"
+                  value={shipping.email}
+                  onChange={(e) => setShipping({ ...shipping, email: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-accent/30 text-ink-primary focus:outline-none focus:border-primary"
+                />
+              </div>
+            )}
 
             <div className="text-xs">
               <label className="block font-semibold text-ink-primary mb-1">
@@ -330,7 +356,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               </div>
               <div className="flex justify-between text-ink-muted">
                 <span>Insured Delhivery</span>
-                <span>{isFreeShipping ? <strong className="text-emerald-700">Free</strong> : formatRupees(shippingFeePaise)}</span>
+                <span>{shippingFeePaise === 0 ? <strong className="text-emerald-700">Free</strong> : formatRupees(shippingFeePaise)}</span>
               </div>
               <div className="flex justify-between text-base font-bold text-ink-primary pt-2 border-t border-accent/20">
                 <span>Payable Amount</span>

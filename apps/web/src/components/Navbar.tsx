@@ -55,9 +55,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="sticky top-0 z-40 bg-surface/85 backdrop-blur-xl border-b border-accent/20 shadow-[0_2px_20px_rgba(43,30,26,0.04)] transition-colors">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-2 h-16 sm:h-20">
+        <div className="flex items-center justify-between gap-2 min-h-[4.5rem] sm:min-h-[5.25rem] py-1.5">
           {/* Left: Mobile Secondary Menu + Logo & Brand */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               className="md:hidden p-1.5 -ml-1 text-ink-primary hover:text-primary transition shrink-0"
@@ -68,16 +68,21 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <div
               onClick={() => onNavigate('home')}
-              className="flex items-center gap-2 sm:gap-2.5 cursor-pointer group shrink-0"
+              className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group shrink-0"
             >
               <img
                 src="/logo.jpeg"
                 alt="AnuVarnika Sarees Logo"
-                className="h-9 w-9 sm:h-11 sm:w-11 rounded-full object-cover border-2 border-accent/40 shadow-sm group-hover:scale-105 transition-transform shrink-0"
+                className="h-11 w-11 sm:h-14 sm:w-14 rounded-full object-cover border-2 border-accent/45 shadow-sm group-hover:scale-105 transition-transform shrink-0"
               />
-              <span className="font-serif text-xl sm:text-2xl font-semibold tracking-wide text-primary whitespace-nowrap">
-                AnuVarnika
-              </span>
+              <div className="flex flex-col leading-none">
+                <span className="font-serif text-xl sm:text-2xl font-semibold tracking-wide text-primary whitespace-nowrap">
+                  AnuVarnika
+                </span>
+                <span className="text-[10px] sm:text-[11px] font-medium text-accent tracking-wide whitespace-nowrap mt-0.5">
+                  Twrill in Tradition🪷
+                </span>
+              </div>
             </div>
           </div>
 

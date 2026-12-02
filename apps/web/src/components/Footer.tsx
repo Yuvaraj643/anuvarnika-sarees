@@ -81,13 +81,18 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, visitorCount: propVi
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 py-10">
           {/* Brand Bio & Socials */}
           <div className="md:col-span-5 space-y-4">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3.5">
               <img
                 src="/logo.jpeg"
                 alt="AnuVarnika Sarees"
-                className="w-10 h-10 rounded-full object-cover border border-accent/40"
+                className="w-14 h-14 rounded-full object-cover border-2 border-accent/45 shadow-sm"
               />
-              <span className="font-serif text-2xl font-bold text-primary">AnuVarnika</span>
+              <div className="flex flex-col leading-none">
+                <span className="font-serif text-2xl font-bold text-primary">AnuVarnika</span>
+                <span className="text-[11px] font-medium text-accent tracking-wide mt-1">
+                  Twrill in Tradition🪷
+                </span>
+              </div>
             </div>
             <p className="text-xs sm:text-sm text-ink-muted leading-relaxed font-light max-w-md">
               AnuVarnika Sarees brings beautiful, everyday and festive sarees directly to shoppers across Andhra Pradesh & Telangana.
