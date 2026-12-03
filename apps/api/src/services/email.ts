@@ -7,7 +7,11 @@ function getSupportEmail(env: Env): string {
 }
 
 function getFrontendUrl(env: Env): string {
-  return (env.FRONTEND_URL?.trim() || 'https://anuvarnika.pages.dev').replace(/\/+$/, '');
+  return (
+    env.FRONTEND_URL?.trim() ||
+    env.APP_BASE_URL?.trim() ||
+    'https://anuvarnika-sarees.pages.dev'
+  ).replace(/\/+$/, '');
 }
 
 const EMAIL_WRAPPER = (title: string, bodyContent: string, supportEmail: string) => `

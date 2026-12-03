@@ -27,6 +27,7 @@
     "GMAIL_SENDER_NAME": "AnuVarnika Sarees",
     "CROSS_ORIGIN_COOKIES": "false",
     "DELHIVERY_PERSONAL": "true",
+    "FRONTEND_URL": "http://localhost:5173",
     "APP_BASE_URL": "http://localhost:5173"
   },
   "env": {
@@ -55,6 +56,7 @@
         "GMAIL_SENDER_NAME": "AnuVarnika Sarees",
         "CROSS_ORIGIN_COOKIES": "true",
         "DELHIVERY_PERSONAL": "true",
+        "FRONTEND_URL": "https://anuvarnika-web-uat.pages.dev",
         "APP_BASE_URL": "https://anuvarnika-web-uat.pages.dev"
       }
     },
@@ -84,6 +86,7 @@
         "CROSS_ORIGIN_COOKIES": "true",
         "DELHIVERY_PERSONAL": "true",
         "R2_PUBLIC_URL": "https://pub-7e615863837c4d948506a2c292d9c80c.r2.dev",
+        "FRONTEND_URL": "https://anuvarnika-sarees.pages.dev/",
         "APP_BASE_URL": "https://anuvarnika-sarees.pages.dev"
       }
     }

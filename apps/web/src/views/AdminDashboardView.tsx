@@ -1490,6 +1490,39 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
+                {/* Photo Upload or URL (Top for quick upload while adding) */}
+                <div className="md:col-span-2 p-4 rounded-xl bg-canvas border border-accent/25 space-y-3">
+                  <label className="block font-semibold">
+                    Saree Photo <span className="text-ink-muted font-normal">(Optional)</span>
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                    <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-canvas cursor-pointer hover:bg-primary-hover shrink-0 text-sm font-semibold">
+                      <Upload className="w-4 h-4 text-accent" />
+                      <span>{uploadingImage ? 'Uploading...' : 'Upload Image'}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleImageFileUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Or paste image URL (https://...)"
+                      value={sareeForm.imageUrl}
+                      onChange={(e) => setSareeForm({ ...sareeForm, imageUrl: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-accent/30"
+                    />
+                  </div>
+                  {sareeForm.imageUrl && (
+                    <img
+                      src={resolveAssetUrl(sareeForm.imageUrl)}
+                      alt="Preview"
+                      className="h-28 w-24 object-cover rounded-lg border border-accent/30 mt-2"
+                    />
+                  )}
+                </div>
+
                 <div className="md:col-span-2">
                   <label className="block font-semibold mb-1.5">Saree Title *</label>
                   <input
@@ -1605,39 +1638,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     onChange={(e) => setSareeForm({ ...sareeForm, instagramUrl: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-accent/30 focus:outline-none focus:border-primary"
                   />
-                </div>
-
-                {/* Photo Upload or URL (Optional) */}
-                <div className="md:col-span-2 p-4 rounded-xl bg-canvas border border-accent/20 space-y-3">
-                  <label className="block font-semibold">
-                    Saree Photo <span className="text-ink-muted font-normal">(Optional)</span>
-                  </label>
-                  <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-                    <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-canvas cursor-pointer hover:bg-primary-hover shrink-0 text-sm font-semibold">
-                      <Upload className="w-4 h-4 text-accent" />
-                      <span>{uploadingImage ? 'Uploading...' : 'Upload Image'}</span>
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={handleImageFileUpload}
-                        className="hidden"
-                      />
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Or paste image URL (https://...)"
-                      value={sareeForm.imageUrl}
-                      onChange={(e) => setSareeForm({ ...sareeForm, imageUrl: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-accent/30"
-                    />
-                  </div>
-                  {sareeForm.imageUrl && (
-                    <img
-                      src={sareeForm.imageUrl}
-                      alt="Preview"
-                      className="h-28 w-24 object-cover rounded-lg border border-accent/30 mt-2"
-                    />
-                  )}
                 </div>
 
                 {/* Variants with Delete Variant Button */}
