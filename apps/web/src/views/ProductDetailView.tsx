@@ -35,7 +35,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   const { isInWishlist, toggleWishlist } = useWishlistStore();
 
   const defaultVariant = product.variants.find((v) => v.isDefault) || product.variants[0];
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariantDTO>(defaultVariant);
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariantDTO | undefined>(defaultVariant);
   const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0);
   const [quantity] = useState<number>(1);
 
@@ -51,6 +51,13 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
   // When variant changes, find matching variant image if present
   useEffect(() => {
+    if (!defaultVariant) return;
+    setSelectedVariant(defaultVariant);
+    setSelectedImageIndex(0);
+  }, [product.id]);
+
+  useEffect(() => {
+    if (!selectedVariant) return;
     const variantImgIdx = product.images.findIndex((img) => img.variantId === selectedVariant.id);
     if (variantImgIdx !== -1) {
       setSelectedImageIndex(variantImgIdx);
@@ -59,10 +66,10 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
   const isWishlisted = isInWishlist(product.id);
   const isOnHold =
-    !product.isOutOfStock && selectedVariant.stockQty > 0 && selectedVariant.availableStock <= 0;
-  const isOutOfStock = product.isOutOfStock || selectedVariant.availableStock <= 0;
+    !!selectedVariant && !product.isOutOfStock && selectedVariant.stockQty > 0 && selectedVariant.availableStock <= 0;
+  const isOutOfStock = !selectedVariant || product.isOutOfStock || selectedVariant.availableStock <= 0;
   const discountPercent = Math.round(
-    ((selectedVariant.mrpPaise - selectedVariant.pricePaise) / selectedVariant.mrpPaise) * 100
+    selectedVariant?.mrpPaise ? ((selectedVariant.mrpPaise - selectedVariant.pricePaise) / selectedVariant.mrpPaise) * 100 : 0
   );
 
   const handleCheckPin = async (e: React.FormEvent) => {
@@ -82,13 +89,13 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   };
 
   const handleAddToBag = () => {
-    if (!isOutOfStock) {
+    if (!isOutOfStock && selectedVariant) {
       addItem(product, selectedVariant, quantity);
     }
   };
 
   const handleBuyNow = () => {
-    if (!isOutOfStock) {
+    if (!isOutOfStock && selectedVariant) {
       addItem(product, selectedVariant, quantity);
       onProceedToCheckout();
     }
@@ -105,7 +112,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
         <span>Back to Collection</span>
       </button>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+      {!selectedVariant ? <div role="status" className="rounded-2xl border border-accent/20 bg-surface p-8 text-center text-ink-muted">This saree has no available variants.</div> : <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
         {/* Left Column: Image Gallery */}
         <div className="lg:col-span-7 space-y-4">
           {/* Main Stage */}
@@ -388,7 +395,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             </div>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* Instagram Reel / Post Showcase */}
       {product.instagramUrl && (

@@ -17,11 +17,13 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     api
       .getMyOrders()
-      .then((res) => setOrders(res.orders))
+      .then((res) => { if (active) setOrders(res.orders); })
       .catch((e) => console.error(e))
-      .finally(() => setIsLoading(false));
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
   }, []);
 
   if (isLoading) {

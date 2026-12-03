@@ -32,7 +32,9 @@ interface ShopViewProps {
 
 export const ShopView: React.FC<ShopViewProps> = ({
   products,
+  categories = [],
   filterGroups = [],
+  initialCategory,
   initialSearch,
   initialLayoutMode = 'grid',
   onSelectProduct,
@@ -44,10 +46,15 @@ export const ShopView: React.FC<ShopViewProps> = ({
   const [sortBy, setSortBy] = useState<string>('newest');
   const [search, setSearch] = useState<string>(initialSearch || '');
   const [layoutMode, setLayoutMode] = useState<'grid' | 'row'>(initialLayoutMode);
+  const categorySlugById = useMemo(() => new Map(categories.map((category) => [category.id, category.slug])), [categories]);
 
   useEffect(() => {
     setLayoutMode(initialLayoutMode);
   }, [initialLayoutMode]);
+
+  useEffect(() => {
+    setSearch(initialSearch || '');
+  }, [initialSearch]);
 
   const activeBracket = useMemo(
     () => PRICE_BRACKETS.find((b) => b.id === selectedPriceId) || PRICE_BRACKETS[0],
@@ -77,6 +84,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
 
     return products
       .filter((p) => {
+        if (initialCategory && p.categorySlug !== initialCategory && p.categoryId !== initialCategory && categorySlugById.get(p.categoryId) !== initialCategory) return false;
         if (newArrivalsOnly && !p.isNewArrival) {
           return false;
         }
@@ -113,7 +121,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
         if (sortBy === 'newest') return b.createdAt - a.createdAt;
         return 0;
       });
-  }, [products, newArrivalsOnly, activeBracket, sortBy, search, selectedFilters]);
+  }, [products, categorySlugById, initialCategory, newArrivalsOnly, activeBracket, sortBy, search, selectedFilters]);
 
   const handleResetFilters = () => {
     setSelectedPriceId('all');

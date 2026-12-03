@@ -11,16 +11,7 @@ import { WhatsAppFloat } from './components/WhatsAppFloat.js';
 import { MobileBottomNav } from './components/MobileBottomNav.js';
 import { VisitorTracker } from './components/VisitorTracker.js';
 
-import { HomeView } from './views/HomeView.js';
-import { ShopView } from './views/ShopView.js';
-import { ProductDetailView } from './views/ProductDetailView.js';
-import { CheckoutView } from './views/CheckoutView.js';
-import { OrderTrackingView } from './views/OrderTrackingView.js';
-import { MyOrdersView } from './views/MyOrdersView.js';
-import { WishlistView } from './views/WishlistView.js';
-import { AdminDashboardView } from './views/AdminDashboardView.js';
-import { AboutUsView } from './views/AboutUsView.js';
-import { ContactUsView } from './views/ContactUsView.js';
+import { Routes, AppView, RoutePayload } from './Routes.js';
 
 import { useThemeStore } from './store/useThemeStore.js';
 import { useAuthStore } from './store/useAuthStore.js';
@@ -33,8 +24,8 @@ export const App: React.FC = () => {
   const { user, isLoading: isAuthLoading, fetchMe, openLoginModal } = useAuthStore();
   const { loadShippingConfig } = useCartStore();
 
-  const [currentView, setCurrentView] = useState<string>('home');
-  const [viewPayload, setViewPayload] = useState<any>({});
+  const [currentView, setCurrentView] = useState<AppView>('home');
+  const [viewPayload, setViewPayload] = useState<RoutePayload>({});
   const [selectedProduct, setSelectedProduct] = useState<ProductDTO | null>(null);
   const [visitorCount, setVisitorCount] = useState<number | null>(null);
 
@@ -189,12 +180,11 @@ export const App: React.FC = () => {
     }
   }, [isAuthLoading, currentView, user, viewPayload.deepLinkOrderId]);
 
-  const handleNavigate = (view: string, payload?: any) => {
+  const handleNavigate = (view: string, payload?: RoutePayload) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     const p = payload || {};
     let targetPath = '/';
-    if (view === 'home') targetPath = '/';
-    else if (view === 'shop') {
+    if (view === 'shop') {
       const qs = new URLSearchParams();
       if (p.category) qs.set('category', p.category);
       if (p.search) qs.set('search', p.search);
@@ -212,7 +202,7 @@ export const App: React.FC = () => {
     if (`${window.location.pathname}${window.location.search}` !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
-    setCurrentView(view);
+    setCurrentView(view as AppView);
     setViewPayload(p);
   };
 
@@ -249,126 +239,7 @@ export const App: React.FC = () => {
             exit={{ opacity: 0, y: -10, scale: 0.995 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
           >
-            {currentView === 'home' && (
-              <HomeView
-                categories={categories}
-                products={products}
-                visitorCount={visitorCount}
-                onSelectProduct={handleSelectProduct}
-                onNavigate={handleNavigate}
-              />
-            )}
-
-            {currentView === 'shop' && (
-              <ShopView
-                products={products}
-                categories={categories}
-                filterGroups={filterGroups}
-                initialCategory={viewPayload.category}
-                initialSearch={viewPayload.search}
-                initialLayoutMode={viewPayload.layoutMode || 'grid'}
-                onSelectProduct={handleSelectProduct}
-              />
-            )}
-
-            {currentView === 'product-detail' && selectedProduct && (
-              <ProductDetailView
-                product={selectedProduct}
-                onBack={() => handleNavigate('shop')}
-                onProceedToCheckout={() => handleNavigate('checkout')}
-              />
-            )}
-
-            {currentView === 'checkout' && (
-              <CheckoutView
-                onOrderCompleted={(orderNumber) => handleNavigate('tracking', { orderNumber })}
-                onBackToShop={() => handleNavigate('shop')}
-              />
-            )}
-
-            {currentView === 'tracking' && (
-              <OrderTrackingView
-                orderNumber={viewPayload.orderNumber || ''}
-                onBack={() => handleNavigate('orders')}
-              />
-            )}
-
-            {currentView === 'orders' && (
-              <MyOrdersView
-                onTrackOrder={(orderNumber) => handleNavigate('tracking', { orderNumber })}
-                onExplore={() => handleNavigate('shop')}
-              />
-            )}
-
-            {currentView === 'wishlist' && (
-              <WishlistView
-                products={products}
-                onSelectProduct={handleSelectProduct}
-                onExplore={() => handleNavigate('shop')}
-              />
-            )}
-
-            {currentView === 'about' && (
-              <AboutUsView
-                onExplore={() => handleNavigate('shop')}
-                onContact={() => handleNavigate('contact')}
-              />
-            )}
-
-            {currentView === 'contact' && <ContactUsView />}
-
-            {currentView === 'admin-login' && (
-              user?.role === 'admin' ? (
-                <div className="max-w-md mx-auto px-4 py-20 text-center space-y-4">
-                  <p className="text-xs text-ink-muted">Redirecting to order verification...</p>
-                </div>
-              ) : (
-                <div className="max-w-md mx-auto px-4 py-20 text-center space-y-4">
-                  <h2 className="font-serif text-2xl font-semibold text-primary">Owner Sign In Required</h2>
-                  <p className="text-xs text-ink-muted">
-                    Sign in with your authorized store owner email (<code className="font-bold">anuvarnika.sarees@gmail.com</code>) to open and verify this order.
-                  </p>
-                  <button
-                    onClick={() =>
-                      openLoginModal(() => {
-                        const target = viewPayload.redirect || '/admin';
-                        window.history.replaceState({}, '', target);
-                        syncRouteFromUrl();
-                      })
-                    }
-                    className="bg-primary text-canvas px-6 py-2.5 rounded-lg text-xs font-semibold hover:bg-primary-hover shadow"
-                  >
-                    Sign In with Owner OTP
-                  </button>
-                </div>
-              )
-            )}
-
-            {currentView === 'admin' && (
-              isAuthLoading ? (
-                <div className="max-w-md mx-auto px-4 py-20 text-center space-y-3">
-                  <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-                  <p className="text-xs text-ink-muted">Restoring your session...</p>
-                </div>
-              ) : user?.role === 'admin' ? (
-                <AdminDashboardView
-                  onSelectProduct={handleSelectProduct}
-                  onCatalogChanged={loadCatalog}
-                  deepLinkOrderId={viewPayload.deepLinkOrderId}
-                  deepLinkAction={viewPayload.deepLinkAction}
-                />
-              ) : (
-                <div className="max-w-md mx-auto px-4 py-20 text-center space-y-4">
-                  <h2 className="font-serif text-2xl font-semibold text-primary">Admin Sign In Required</h2>
-                  <button
-                    onClick={() => openLoginModal(() => handleNavigate('admin', viewPayload))}
-                    className="bg-primary text-canvas px-6 py-2.5 rounded-lg text-xs font-semibold hover:bg-primary-hover shadow"
-                  >
-                    Sign In with Admin OTP
-                  </button>
-                </div>
-              )
-            )}
+            <Routes currentView={currentView} payload={viewPayload} product={selectedProduct} products={products} categories={categories} filterGroups={filterGroups} visitorCount={visitorCount} userRole={user?.role} isAuthLoading={isAuthLoading} navigate={handleNavigate} selectProduct={handleSelectProduct} login={openLoginModal} reloadCatalog={loadCatalog} />
           </motion.div>
         </AnimatePresence>
       </main>

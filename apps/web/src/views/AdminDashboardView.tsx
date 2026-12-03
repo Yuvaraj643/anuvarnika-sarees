@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   BarChart,
   Bar,
@@ -161,6 +161,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('all');
   const [orderSearchQuery, setOrderSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const analyticsRef = useRef<AnalyticsSummaryDTO | null>(null);
 
   // Verification modal state
   const [rejectModalOrder, setRejectModalOrder] = useState<any | null>(null);
@@ -231,6 +232,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       ]);
 
       setAnalytics(analyticsData.analytics);
+      analyticsRef.current = analyticsData.analytics;
       setTrafficAnalytics(trafficData);
       setOrders(ordersData.orders);
       if (ordersData.delhiveryPersonal !== undefined) {
@@ -282,7 +284,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     const interval = setInterval(async () => {
       try {
         const notifs = await api.getAdminNotifications();
-        if (analytics && notifs.pendingApprovalsCount !== analytics.pendingApprovalsCount) {
+        if (notifs.pendingApprovalsCount !== analyticsRef.current?.pendingApprovalsCount) {
           loadData();
         }
       } catch (e) {}
