@@ -78,6 +78,33 @@ export interface ProductImageDTO {
   isPrimary: boolean;
 }
 
+export interface FilterOptionDTO {
+  id: string;
+  groupId: string;
+  label: string;
+  slug: string;
+  displayOrder: number;
+  isActive: boolean;
+}
+
+export interface FilterGroupDTO {
+  id: string;
+  name: string;
+  slug: string;
+  displayOrder: number;
+  isActive: boolean;
+  options: FilterOptionDTO[];
+}
+
+export interface EmailAlertsConfig {
+  otpVerification: boolean;
+  orderCreated: boolean;
+  paymentApproved: boolean;
+  paymentRejected: boolean;
+  orderShipped: boolean;
+  orderDelivered: boolean;
+}
+
 export interface ProductDTO {
   id: string;
   categoryId: string;
@@ -88,6 +115,10 @@ export interface ProductDTO {
   subtitle: string | null;
   description: string;
   specifications: Record<string, string>;
+  filterValues?: Record<string, string[]>;
+  costPricePaise?: number;
+  deliveryCostPaise?: number;
+  otherChargesPaise?: number;
   careInstructions: string | null;
   blouseDetails: string | null;
   weaveType: string | null;
@@ -252,6 +283,27 @@ export interface CartItemDTO {
   };
 }
 
+export interface NetProfitSummaryDTO {
+  grossRevenuePaise: number;
+  totalProductCostPaise: number;
+  totalDeliveryCostPaise: number;
+  totalOtherChargesPaise: number;
+  totalDiscountPaise: number;
+  netProfitPaise: number;
+  profitMarginPercent: number;
+}
+
+export interface SareeProfitRowDTO {
+  productId: string;
+  title: string;
+  unitsSold: number;
+  grossRevenuePaise: number;
+  productCostPaise: number;
+  deliveryCostPaise: number;
+  otherChargesPaise: number;
+  netProfitPaise: number;
+}
+
 export interface AnalyticsSummaryDTO {
   totalRevenuePaise: number;
   totalOrders: number;
@@ -263,4 +315,26 @@ export interface AnalyticsSummaryDTO {
   mostOrdered: Array<{ id: string; title: string; orderCount: number; totalSoldPaise: number }>;
   recentOrders: OrderDTO[];
   dailyRevenue: Array<{ date: string; revenuePaise: number; ordersCount: number }>;
+  netProfitSummary?: NetProfitSummaryDTO;
+  sareeProfits?: SareeProfitRowDTO[];
+}
+
+export interface AdminUserSummaryDTO {
+  id: string;
+  email: string;
+  name: string | null;
+  phone: string | null;
+  role: 'customer' | 'admin';
+  createdAt: number;
+  ordersCount: number;
+  totalSpentPaise: number;
+  lastOrderAt: number | null;
+  orders: Array<{
+    id: string;
+    orderNumber: string;
+    status: string;
+    totalPaise: number;
+    createdAt: number;
+    itemsCount: number;
+  }>;
 }

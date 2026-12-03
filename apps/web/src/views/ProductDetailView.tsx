@@ -58,6 +58,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   }, [selectedVariant, product.images]);
 
   const isWishlisted = isInWishlist(product.id);
+  const isOnHold =
+    !product.isOutOfStock && selectedVariant.stockQty > 0 && selectedVariant.availableStock <= 0;
   const isOutOfStock = product.isOutOfStock || selectedVariant.availableStock <= 0;
   const discountPercent = Math.round(
     ((selectedVariant.mrpPaise - selectedVariant.pricePaise) / selectedVariant.mrpPaise) * 100
@@ -233,7 +235,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
           {/* Live Stock & Timed Hold Notice */}
           <div className="space-y-2">
-            {selectedVariant.availableStock > 0 ? (
+            {!product.isOutOfStock && selectedVariant.availableStock > 0 ? (
               <div className="flex items-center gap-2 text-xs">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse" />
                 <span className="font-semibold text-emerald-800">
@@ -241,6 +243,11 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                     ? 'In Stock & Ready for Immediate Dispatch'
                     : `Hurry! Only ${selectedVariant.availableStock} saree(s) remaining on loom`}
                 </span>
+              </div>
+            ) : isOnHold ? (
+              <div className="flex items-center gap-2 text-xs text-amber-800 font-semibold">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
+                <span>Currently On Hold (Checkout Pending) — Check back shortly</span>
               </div>
             ) : (
               <div className="flex items-center gap-2 text-xs text-red-700 font-semibold">

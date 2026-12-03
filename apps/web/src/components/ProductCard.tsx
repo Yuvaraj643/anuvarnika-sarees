@@ -41,6 +41,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const isAvailable =
     !product.isOutOfStock && selectedVariant && selectedVariant.availableStock > 0;
+  const isOnHold =
+    !product.isOutOfStock &&
+    selectedVariant &&
+    selectedVariant.stockQty > 0 &&
+    selectedVariant.availableStock <= 0;
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -58,26 +63,31 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   if (layoutMode === 'row') {
     return (
       <motion.div
-        layout
-        whileHover={{ y: -3, boxShadow: '0 10px 25px -5px rgba(122,35,30,0.1)' }}
-        transition={{ duration: 0.25, ease: 'easeOut' }}
+        whileHover={{ y: -2, boxShadow: '0 10px 25px -5px rgba(122,35,30,0.1)' }}
+        transition={{ duration: 0.2, ease: 'easeOut' }}
         onClick={() => onSelect(product)}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        className="group relative flex flex-row gap-3.5 sm:gap-5 p-3 sm:p-4 bg-surface rounded-2xl border border-accent/20 hover:border-accent/60 transition-all duration-300 cursor-pointer"
+        className="group relative flex flex-row gap-3.5 sm:gap-5 p-3 sm:p-4 bg-surface rounded-2xl border border-accent/20 hover:border-accent/60 transition-all duration-200 cursor-pointer"
       >
         {/* Left Thumbnail */}
         <div className="relative w-28 sm:w-40 aspect-[3/4] rounded-xl overflow-hidden bg-canvas shrink-0 silk-shimmer-wrapper">
           <img
             src={currentDisplayImage}
             alt={product.title}
-            className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-108"
+            className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
             loading="lazy"
           />
           {!isAvailable && (
-            <div className="absolute inset-0 bg-black/50 flex items-center justify-center p-2">
-              <span className="px-2.5 py-1 rounded-full bg-white/95 text-primary text-[10px] font-bold uppercase tracking-wider">
-                Sold Out
+            <div className="absolute inset-0 bg-black/45 flex items-center justify-center p-2">
+              <span
+                className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                  isOnHold
+                    ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                    : 'bg-white/95 text-primary'
+                }`}
+              >
+                {isOnHold ? 'On Hold' : 'Sold Out'}
               </span>
             </div>
           )}
@@ -209,13 +219,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <motion.div
-      layout
-      whileHover={{ y: -5, boxShadow: '0 16px 36px -10px rgba(122,35,30,0.14)' }}
-      transition={{ duration: 0.25, ease: 'easeOut' }}
+      whileHover={{ y: -4, boxShadow: '0 16px 36px -10px rgba(122,35,30,0.14)' }}
+      transition={{ duration: 0.2, ease: 'easeOut' }}
       onClick={() => onSelect(product)}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className="group relative flex flex-col bg-surface rounded-2xl overflow-hidden border border-accent/25 hover:border-accent/60 transition-all duration-300 cursor-pointer h-full"
+      className="group relative flex flex-col bg-surface rounded-2xl overflow-hidden border border-accent/25 hover:border-accent/60 transition-all duration-200 cursor-pointer h-full"
     >
       {/* Image Container */}
       <div className="relative aspect-[3/4] overflow-hidden bg-canvas silk-shimmer-wrapper">
@@ -260,11 +269,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           />
         </motion.button>
 
-        {/* Out of Stock Overlay */}
+        {/* Out of Stock / Hold Overlay */}
         {!isAvailable && (
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4">
-            <span className="px-4 py-1.5 rounded-full bg-white/95 text-primary text-xs font-bold uppercase tracking-widest shadow-md">
-              Sold Out
+          <div className="absolute inset-0 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4">
+            <span
+              className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest shadow-md ${
+                isOnHold
+                  ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                  : 'bg-white/95 text-primary'
+              }`}
+            >
+              {isOnHold ? 'On Hold' : 'Sold Out'}
             </span>
           </div>
         )}

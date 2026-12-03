@@ -1,6 +1,31 @@
-import { formatRupees } from '@anuvarnika/shared';
+import { formatRupees, type EmailAlertsConfig } from '@anuvarnika/shared';
+import { eq } from 'drizzle-orm';
+import * as schema from '@anuvarnika/db';
+import { getDb } from '../db.js';
 import type { Env } from '../types.js';
 import { sendAdminAlertEmail, sendGmailEmail } from '../lib/gmail-mailer.js';
+
+async function isEmailAlertEnabled(
+  env: Env,
+  alertKey: keyof EmailAlertsConfig,
+): Promise<boolean> {
+  if (!env.DB) return true;
+  try {
+    const db = getDb(env);
+    const row = await db.query.storeSettings.findFirst({
+      where: eq(schema.storeSettings.key, 'general'),
+    });
+    if (!row?.valueJson) return true;
+    const settings = JSON.parse(row.valueJson);
+    if (settings?.emailAlerts && settings.emailAlerts[alertKey] === false) {
+      console.log(`[EmailAlert] Skipped '${alertKey}' — disabled in Admin Settings.`);
+      return false;
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
 
 function getSupportEmail(env: Env): string {
   return env.GMAIL_SENDER_EMAIL?.trim() || env.ADMIN_EMAIL?.trim() || 'anuvarnika.sarees@gmail.com';
@@ -63,6 +88,9 @@ export async function sendOtpEmail(
   recipient: { email: string; name?: string },
   otp: string,
 ): Promise<{ success: boolean; id?: string }> {
+  if (!(await isEmailAlertEnabled(env, 'otpVerification'))) {
+    return { success: true };
+  }
   const supportEmail = getSupportEmail(env);
   const subject = `Your AnuVarnika Verification Code: ${otp}`;
   const html = EMAIL_WRAPPER(
@@ -119,6 +147,9 @@ export async function sendOrderPlacedEmail(
   upiId: string,
   items: OrderEmailItem[] = [],
 ): Promise<{ success: boolean }> {
+  if (!(await isEmailAlertEnabled(env, 'orderCreated'))) {
+    return { success: true };
+  }
   const supportEmail = getSupportEmail(env);
   const orderUrl = `${getFrontendUrl(env)}/orders/${order.id}`;
   const subject = `Order Placed: #${order.orderNumber} (${formatRupees(order.totalPaise)} - Awaiting UPI Payment)`;
@@ -269,6 +300,9 @@ export async function sendPaymentApprovedEmail(
   env: Env,
   order: any,
 ): Promise<{ success: boolean }> {
+  if (!(await isEmailAlertEnabled(env, 'paymentApproved'))) {
+    return { success: true };
+  }
   const supportEmail = getSupportEmail(env);
   const orderUrl = `${getFrontendUrl(env)}/orders/${order.id}`;
   const subject = `Payment Confirmed: Order #${order.orderNumber} (${formatRupees(order.totalPaise)})`;
@@ -315,6 +349,9 @@ export async function sendPaymentRejectedEmail(
   order: any,
   reason: string,
 ): Promise<{ success: boolean }> {
+  if (!(await isEmailAlertEnabled(env, 'paymentRejected'))) {
+    return { success: true };
+  }
   const supportEmail = getSupportEmail(env);
   const orderUrl = `${getFrontendUrl(env)}/orders/${order.id}`;
   const subject = `Action Needed: UPI Payment for Order #${order.orderNumber}`;
@@ -372,6 +409,9 @@ export async function sendDelhiveryShippedEmail(
   order: any,
   shipment: any,
 ): Promise<{ success: boolean }> {
+  if (!(await isEmailAlertEnabled(env, 'orderShipped'))) {
+    return { success: true };
+  }
   const supportEmail = getSupportEmail(env);
   const subject = `Shipped via Delhivery: Order #${order.orderNumber} (AWB: ${shipment.awbNumber})`;
   const html = EMAIL_WRAPPER(
@@ -421,6 +461,9 @@ export async function sendOrderDeliveredEmail(
   env: Env,
   order: any,
 ): Promise<{ success: boolean }> {
+  if (!(await isEmailAlertEnabled(env, 'orderDelivered'))) {
+    return { success: true };
+  }
   const supportEmail = getSupportEmail(env);
   const orderUrl = `${getFrontendUrl(env)}/orders/${order.id}`;
   const subject = `Delivered: Your AnuVarnika Saree has Arrived! (#${order.orderNumber})`;

@@ -7,15 +7,15 @@
 ## 1. Client (Customer) End-to-End Flow
 
 ```
-[Home / Storefront]
+[Home / Storefront (/)]
    │
-   ├─► [Sarees Page]
-   │     ├─► Switch View: Grid View or List Row View
-   │     └─► Filter: Price Range (₹0–₹1k, ₹1k–₹2k, ₹2k–₹5k, ₹5k–₹10k, ₹10k+) & New Arrivals
+   ├─► [Sarees Page (/sarees)]
+   │     ├─► Switch View: Instant Grid View or List Row View
+   │     └─► Filter: Multi-Select Dynamic CMS Filters (e.g. Saree Type), Price Range & New Arrivals
    │
    ▼
-[Product Detail Page]
-   ├─► Select Color Variant Swatch & View Available Stock
+[Product Detail Page (/saree/:slug)]
+   ├─► Select Color Variant Swatch & View Live Stock ("In Stock", "On Hold" during unpaid checkout, "Sold Out" only after payment)
    ├─► Check Delivery PIN Code Serviceability & Shipping Fee
    └─► Add to Bag / Wishlist
           │
@@ -57,23 +57,27 @@ The Admin Command Hub uses a **full-width Left-Sidebar dashboard** unlocked when
 
 1. **Theme Studio (Header Icon — Restricted to `anuvarnika.sarees@gmail.com`)**:
    - Preview color palettes, fonts (`Playfair Display`, `Inter`, etc.), and border radius live and save directly to the store without redeploys.
-2. **Analytics & Trends**:
-   - View Verified Revenue, Total Orders, Pending Approvals badge, Inventory Alerts, and **Store Traffic** (Total Visitors, Today's Unique Visitors, Today's Page Views).
+2. **Analytics & Net Profit Trends**:
+   - View Verified Revenue, Total Orders, **Sales & Net Profit Breakdown** (Gross Revenue − Product Cost − Delivery Cost − Other Charges = Net Profit & Margin %), **Per-Saree Net Profit Table**, Pending Approvals badge, Inventory Alerts, and **Store Traffic**.
    - Click any saree in **Most Viewed Sarees** or **Top Ordered Sarees** to open its product page, or click **Restock** on Low-Stock alerts.
 3. **Pending UPI Approvals (Telegram Bot Deep-Link Flow)**:
    - Receive an instant **Telegram Bot Alert** with Order Number, Saree Details, `₹` Amount, UTR Reference, Customer Name & Phone, and a **1-tap `✅ Open & Approve Order`** button (`/admin/orders/:orderId?action=verify`), plus a matching notification in the Admin Hub bell.
    - Tapping the Telegram link while logged out redirects to `/admin/login?redirect=...` and returns straight to the highlighted verification card after Owner OTP login.
    - View uploaded payment screenshot, copy UTR, verify bank credit, and **Approve Payment** (commits real stock & emails customer) or **Reject Payment** (releases stock hold & emails customer rejection reason).
-4. **Delhivery & Orders**:
-   - Admin enters the Delhivery AWB number (or courier tracking link) upon booking.
-   - The platform automatically generates the official Delhivery tracking redirect link (`https://www.delhivery.com/track/package/${awbNumber}`) for order confirmation emails, the **My Orders** list, and **Order Details**.
-   - Customers tap **"Track on Delhivery ↗"** and are redirected straight to Delhivery's live portal for real-time milestones, delivery agent contacts, and arrival updates—zero API token complexity or polling latency.
+4. **Delhivery & Orders (With Payment & Delivery Filters)**:
+   - Filter orders by **All**, **Payment Pending**, **Paid**, **Shipped**, **Delivered**, or **Failed**, and search by Order #, Name, Phone, Email, or UTR.
+   - Admin enters the Delhivery AWB number (or courier tracking link) upon booking; customers tap **"Track on Delhivery ↗"** to redirect directly to Delhivery's live portal (`https://www.delhivery.com/track/package/${awbNumber}`).
 5. **Saree Catalog & Dedicated Add / Edit Saree Page**:
    - Manage Pin-to-Top, Sold-Out toggle, Archive, or open the full-page **Add / Edit Saree** editor:
-     - Required fields (`*`): Title, Description, at least 1 Color Variant (Color, SKU, Stock, Sale Price ₹, MRP ₹).
-     - Optional fields clearly labeled `(Optional)`: Subtitle, Fabric, Weave Type, Occasion, Blouse Details, Care Instructions, Saree Photo (Upload or URL).
+     - **Saree Photo (Upload or URL)** at the top of the editor for quick uploads.
+     - **Multi-Select Storefront Filters** with inline `+ Add` value creation.
+     - **Unit Cost & Net Profit Calculator** (Actual Saree Cost, Delivery Cost, Other Charges) with live profit preview.
      - Add or **Delete Variant** anytime.
-6. **Coupons & Offers**:
+6. **Filters CMS**:
+   - Create custom filter types (e.g., `Saree Type`, `Fabric`, `Occasion`) and manage filter values reflected live on the `/sarees` multi-select storefront filters.
+7. **Users & Orders**:
+   - View all registered users, total orders, total spent, and expand any user to inspect their complete order history.
+8. **Coupons & Offers**:
    - Create Percentage or Flat promo coupons, toggle **Active / Paused**, or delete coupons.
-7. **Settings & Reviews**:
-   - Live edit **Store UPI ID**, **Payee Name**, **Announcement Bar Message**, **Free Shipping Threshold**, **Default Shipping Fee**, and moderate customer reviews (**Visible / Hidden**).
+9. **Settings, Delivery Fee Toggle & Email Alerts**:
+   - Live edit **Store UPI ID**, **Payee Name**, **Announcement Bar Message**, toggle **Optional Delivery Fee** on/off (or customize ₹0+), toggle individual **Email Alerts** (OTP, Order Placed, Payment Approved/Rejected, Shipped, Delivered), and moderate customer reviews (**Visible / Hidden**).

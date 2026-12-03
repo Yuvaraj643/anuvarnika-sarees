@@ -74,6 +74,9 @@ ordersRouter.post('/', requireAuth, async (c) => {
     colorName: string;
     sku: string;
     pricePaise: number;
+    costPricePaise: number;
+    deliveryCostPaise: number;
+    otherChargesPaise: number;
     quantity: number;
     totalPaise: number;
     imageUrl: string;
@@ -97,6 +100,9 @@ ordersRouter.post('/', requireAuth, async (c) => {
       colorName: variant.colorName,
       sku: variant.sku,
       pricePaise: variant.pricePaise,
+      costPricePaise: product.costPricePaise ?? 0,
+      deliveryCostPaise: product.deliveryCostPaise ?? 0,
+      otherChargesPaise: product.otherChargesPaise ?? 0,
       quantity: item.quantity,
       totalPaise: itemTotal,
       imageUrl: primaryImg?.imageUrl || 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80',
@@ -237,6 +243,9 @@ ordersRouter.post('/', requireAuth, async (c) => {
       colorName: item.colorName,
       sku: item.sku,
       pricePaise: item.pricePaise,
+      costPricePaise: item.costPricePaise,
+      deliveryCostPaise: item.deliveryCostPaise,
+      otherChargesPaise: item.otherChargesPaise,
       quantity: item.quantity,
       totalPaise: item.totalPaise,
       imageUrl: item.imageUrl,

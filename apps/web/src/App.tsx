@@ -26,7 +26,7 @@ import { useThemeStore } from './store/useThemeStore.js';
 import { useAuthStore } from './store/useAuthStore.js';
 import { useCartStore } from './store/useCartStore.js';
 import { api } from './lib/api.js';
-import { ProductDTO, CategoryDTO } from '@anuvarnika/shared';
+import { ProductDTO, CategoryDTO, FilterGroupDTO } from '@anuvarnika/shared';
 
 export const App: React.FC = () => {
   const { initTheme } = useThemeStore();
@@ -40,17 +40,26 @@ export const App: React.FC = () => {
 
   const [products, setProducts] = useState<ProductDTO[]>([]);
   const [categories, setCategories] = useState<CategoryDTO[]>([]);
+  const [filterGroups, setFilterGroups] = useState<FilterGroupDTO[]>([]);
   const [userLocation, setUserLocation] = useState<SavedLocation | null>(null);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
 
   const loadCatalog = () => {
-    Promise.all([api.getProducts(), api.getCategories()])
-      .then(([prodRes, catRes]) => {
+    Promise.all([
+      api.getProducts(),
+      api.getCategories(),
+      api.getFilters().catch(() => ({ filters: [] as FilterGroupDTO[] })),
+    ])
+      .then(([prodRes, catRes, filterRes]) => {
         setProducts(prodRes.products);
         setCategories(catRes.categories);
+        setFilterGroups(filterRes.filters || []);
 
-        // Support direct WhatsApp / shared product links: /?product=<slug>
-        const productSlug = new URLSearchParams(window.location.search).get('product');
+        // Support direct /saree/:slug or legacy /?product=<slug> links
+        const sareeMatch = window.location.pathname.match(/^\/saree\/([^/]+)\/?$/);
+        const productSlug =
+          (sareeMatch ? decodeURIComponent(sareeMatch[1]) : null) ||
+          new URLSearchParams(window.location.search).get('product');
         if (productSlug) {
           const matched = prodRes.products.find((p) => p.slug === productSlug);
           if (matched) {
@@ -66,9 +75,9 @@ export const App: React.FC = () => {
     const pathname = window.location.pathname;
     const params = new URLSearchParams(window.location.search);
 
-    const orderMatch = pathname.match(/^\/admin\/orders\/([^/]+)\/?$/);
-    if (orderMatch) {
-      const deepLinkOrderId = decodeURIComponent(orderMatch[1]);
+    const adminOrderMatch = pathname.match(/^\/admin\/orders\/([^/]+)\/?$/);
+    if (adminOrderMatch) {
+      const deepLinkOrderId = decodeURIComponent(adminOrderMatch[1]);
       const deepLinkAction = params.get('action') || undefined;
       setCurrentView('admin');
       setViewPayload({ deepLinkOrderId, deepLinkAction });
@@ -82,10 +91,77 @@ export const App: React.FC = () => {
       return;
     }
 
-    if (pathname === '/admin') {
+    if (pathname.startsWith('/admin')) {
       setCurrentView('admin');
       setViewPayload({});
+      return;
     }
+
+    const sareeMatch = pathname.match(/^\/saree\/([^/]+)\/?$/);
+    if (sareeMatch) {
+      const slug = decodeURIComponent(sareeMatch[1]);
+      const matched = products.find((p) => p.slug === slug);
+      if (matched) {
+        setSelectedProduct(matched);
+      } else {
+        api
+          .getProductBySlug(slug)
+          .then((res) => setSelectedProduct(res.product))
+          .catch(() => {});
+      }
+      setCurrentView('product-detail');
+      setViewPayload({});
+      return;
+    }
+
+    const orderTrackMatch = pathname.match(/^\/orders\/([^/]+)\/?$/);
+    if (orderTrackMatch) {
+      setCurrentView('tracking');
+      setViewPayload({ orderNumber: decodeURIComponent(orderTrackMatch[1]) });
+      return;
+    }
+
+    if (pathname === '/sarees') {
+      setCurrentView('shop');
+      setViewPayload({
+        category: params.get('category') || undefined,
+        search: params.get('search') || undefined,
+      });
+      return;
+    }
+
+    if (pathname === '/wishlist') {
+      setCurrentView('wishlist');
+      setViewPayload({});
+      return;
+    }
+
+    if (pathname === '/checkout') {
+      setCurrentView('checkout');
+      setViewPayload({});
+      return;
+    }
+
+    if (pathname === '/orders') {
+      setCurrentView('orders');
+      setViewPayload({});
+      return;
+    }
+
+    if (pathname === '/about') {
+      setCurrentView('about');
+      setViewPayload({});
+      return;
+    }
+
+    if (pathname === '/contact') {
+      setCurrentView('contact');
+      setViewPayload({});
+      return;
+    }
+
+    setCurrentView('home');
+    setViewPayload({});
   };
 
   // Initialize theme tokens from D1 & fetch auth session on app mount
@@ -115,18 +191,38 @@ export const App: React.FC = () => {
 
   const handleNavigate = (view: string, payload?: any) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (view === 'admin' && !window.location.pathname.startsWith('/admin')) {
-      window.history.pushState({}, '', '/admin');
-    } else if (view !== 'admin' && view !== 'admin-login' && window.location.pathname.startsWith('/admin')) {
-      window.history.pushState({}, '', '/');
+    const p = payload || {};
+    let targetPath = '/';
+    if (view === 'home') targetPath = '/';
+    else if (view === 'shop') {
+      const qs = new URLSearchParams();
+      if (p.category) qs.set('category', p.category);
+      if (p.search) qs.set('search', p.search);
+      const qStr = qs.toString();
+      targetPath = qStr ? `/sarees?${qStr}` : '/sarees';
+    } else if (view === 'wishlist') targetPath = '/wishlist';
+    else if (view === 'checkout') targetPath = '/checkout';
+    else if (view === 'orders') targetPath = '/orders';
+    else if (view === 'tracking' && p.orderNumber) targetPath = `/orders/${encodeURIComponent(p.orderNumber)}`;
+    else if (view === 'about') targetPath = '/about';
+    else if (view === 'contact') targetPath = '/contact';
+    else if (view === 'admin') targetPath = window.location.pathname.startsWith('/admin') ? `${window.location.pathname}${window.location.search}` : '/admin';
+    else if (view === 'admin-login') targetPath = '/admin/login';
+
+    if (`${window.location.pathname}${window.location.search}` !== targetPath) {
+      window.history.pushState({}, '', targetPath);
     }
     setCurrentView(view);
-    setViewPayload(payload || {});
+    setViewPayload(p);
   };
 
   const handleSelectProduct = (product: ProductDTO) => {
     setSelectedProduct(product);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    const targetPath = `/saree/${encodeURIComponent(product.slug)}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
     setCurrentView('product-detail');
   };
 
@@ -167,6 +263,7 @@ export const App: React.FC = () => {
               <ShopView
                 products={products}
                 categories={categories}
+                filterGroups={filterGroups}
                 initialCategory={viewPayload.category}
                 initialSearch={viewPayload.search}
                 initialLayoutMode={viewPayload.layoutMode || 'grid'}

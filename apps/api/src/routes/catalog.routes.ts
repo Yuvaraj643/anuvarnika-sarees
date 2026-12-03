@@ -18,6 +18,29 @@ catalogRouter.get('/categories', async (c) => {
   return c.json({ categories: list });
 });
 
+// Get Dynamic Filters CMS (Active Filter Groups + Options)
+catalogRouter.get('/filters', async (c) => {
+  const db = getDb(c.env);
+  const [groups, options] = await Promise.all([
+    db.query.filterGroups.findMany({
+      where: eq(schema.filterGroups.isActive, true),
+      orderBy: [asc(schema.filterGroups.displayOrder), asc(schema.filterGroups.createdAt)],
+    }),
+    db.query.filterOptions.findMany({
+      where: eq(schema.filterOptions.isActive, true),
+      orderBy: [asc(schema.filterOptions.displayOrder), asc(schema.filterOptions.createdAt)],
+    }),
+  ]);
+
+  const enriched = groups.map((g) => ({
+    ...g,
+    options: options.filter((o) => o.groupId === g.id),
+  }));
+
+  c.header('Cache-Control', 'public, max-age=60, s-maxage=180, stale-while-revalidate=600');
+  return c.json({ filters: enriched });
+});
+
 // Search & Filter Products
 catalogRouter.get('/products', async (c) => {
   const db = getDb(c.env);
@@ -124,9 +147,22 @@ catalogRouter.get('/products', async (c) => {
         specifications = JSON.parse(prod.specificationsJson);
       } catch (e) {}
 
+      let filterValues: Record<string, string[]> = {};
+      try {
+        filterValues = JSON.parse(prod.filterValuesJson || '{}');
+      } catch (e) {}
+
+      const {
+        costPricePaise: _c,
+        deliveryCostPaise: _d,
+        otherChargesPaise: _o,
+        ...publicProd
+      } = prod;
+
       return {
-        ...prod,
+        ...publicProd,
         specifications,
+        filterValues,
         images,
         variants: variants.map((v) => ({
           ...v,
@@ -178,16 +214,29 @@ catalogRouter.get('/products/:slug', async (c) => {
     specifications = JSON.parse(product.specificationsJson);
   } catch (e) {}
 
+  let filterValues: Record<string, string[]> = {};
+  try {
+    filterValues = JSON.parse(product.filterValuesJson || '{}');
+  } catch (e) {}
+
+  const {
+    costPricePaise: _c,
+    deliveryCostPaise: _d,
+    otherChargesPaise: _o,
+    ...publicProduct
+  } = product;
+
   const ratingSum = reviews.reduce((sum, r) => sum + r.rating, 0);
   const ratingAverage = reviews.length > 0 ? Number((ratingSum / reviews.length).toFixed(1)) : 5.0;
 
   c.header('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
   return c.json({
     product: {
-      ...product,
+      ...publicProduct,
       categoryName: category?.name,
       categorySlug: category?.slug,
       specifications,
+      filterValues,
       images,
       variants: variants.map((v) => ({
         ...v,

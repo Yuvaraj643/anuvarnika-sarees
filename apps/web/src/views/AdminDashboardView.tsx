@@ -32,12 +32,22 @@ import {
   Package,
   Tag,
   ArrowLeft,
+  SlidersHorizontal,
+  Users,
+  Mail,
+  Search,
+  IndianRupee,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import {
   AnalyticsSummaryDTO,
   OrderDTO,
   ProductDTO,
+  FilterGroupDTO,
+  AdminUserSummaryDTO,
+  EmailAlertsConfig,
   formatRupees,
 } from '@anuvarnika/shared';
 import { api, resolveAssetUrl } from '../lib/api.js';
@@ -57,8 +67,19 @@ type AdminTab =
   | 'shipments'
   | 'catalog'
   | 'saree-editor'
+  | 'filters'
+  | 'users'
   | 'coupons'
   | 'settings';
+
+const DEFAULT_EMAIL_ALERTS: EmailAlertsConfig = {
+  otpVerification: true,
+  orderCreated: true,
+  paymentApproved: true,
+  paymentRejected: true,
+  orderShipped: true,
+  orderDelivered: true,
+};
 
 const emptySareeForm = () => ({
   id: '' as string,
@@ -72,6 +93,10 @@ const emptySareeForm = () => ({
   blouseDetails: '',
   careInstructions: '',
   instagramUrl: '',
+  filterValues: {} as Record<string, string[]>,
+  costPriceInr: 0,
+  deliveryCostInr: 0,
+  otherChargesInr: 0,
   displayOrder: 0,
   isPinned: false,
   isFeatured: true,
@@ -124,7 +149,17 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     shippingFeeEnabled: true,
     freeShippingThresholdPaise: 299900,
     defaultShippingChargePaise: 15000,
+    emailAlerts: { ...DEFAULT_EMAIL_ALERTS },
   });
+  const [filterGroups, setFilterGroups] = useState<FilterGroupDTO[]>([]);
+  const [newFilterGroupName, setNewFilterGroupName] = useState('');
+  const [newOptionInputs, setNewOptionInputs] = useState<Record<string, string>>({});
+  const [inlineOptionInputs, setInlineOptionInputs] = useState<Record<string, string>>({});
+  const [adminUsers, setAdminUsers] = useState<AdminUserSummaryDTO[]>([]);
+  const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
+  const [orderStatusFilter, setOrderStatusFilter] = useState<string>('all');
+  const [orderSearchQuery, setOrderSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
   // Verification modal state
@@ -181,6 +216,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         couponsData,
         settingsData,
         reviewsData,
+        filtersData,
+        usersData,
       ] = await Promise.all([
         api.getAdminAnalytics(),
         api.getAdminTrafficAnalytics().catch(() => null),
@@ -189,6 +226,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         api.getAdminCoupons(),
         api.getAdminSettings().catch(() => ({ settings: {} })),
         api.getAdminReviews().catch(() => ({ reviews: [] })),
+        api.getAdminFilters().catch(() => ({ filters: [] as FilterGroupDTO[] })),
+        api.getAdminUsers().catch(() => ({ users: [] as AdminUserSummaryDTO[] })),
       ]);
 
       setAnalytics(analyticsData.analytics);
@@ -200,9 +239,18 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       setCatalogProducts(productsData.products);
       setCoupons(couponsData.coupons);
       if (settingsData.settings && Object.keys(settingsData.settings).length > 0) {
-        setStoreSettings((prev: any) => ({ ...prev, ...settingsData.settings }));
+        setStoreSettings((prev: any) => ({
+          ...prev,
+          ...settingsData.settings,
+          emailAlerts: {
+            ...DEFAULT_EMAIL_ALERTS,
+            ...(settingsData.settings.emailAlerts || {}),
+          },
+        }));
       }
       setReviews(reviewsData.reviews || []);
+      setFilterGroups(filtersData.filters || []);
+      setAdminUsers(usersData.users || []);
     } catch (err) {
       console.error('Failed to load admin data:', err);
     } finally {
@@ -345,6 +393,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       blouseDetails: p.blouseDetails || '',
       careInstructions: p.careInstructions || '',
       instagramUrl: p.instagramUrl || '',
+      filterValues: p.filterValues || {},
+      costPriceInr: Math.round((p.costPricePaise ?? 0) / 100),
+      deliveryCostInr: Math.round((p.deliveryCostPaise ?? 0) / 100),
+      otherChargesInr: Math.round((p.otherChargesPaise ?? 0) / 100),
       displayOrder: p.displayOrder || 0,
       isPinned: Boolean(p.isPinned),
       isFeatured: Boolean(p.isFeatured),
@@ -423,6 +475,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         blouseDetails: sareeForm.blouseDetails.trim() || null,
         careInstructions: sareeForm.careInstructions.trim() || null,
         instagramUrl: sareeForm.instagramUrl.trim() || null,
+        filterValues: sareeForm.filterValues || {},
+        costPricePaise: Math.max(0, Math.round(Number(sareeForm.costPriceInr || 0) * 100)),
+        deliveryCostPaise: Math.max(0, Math.round(Number(sareeForm.deliveryCostInr || 0) * 100)),
+        otherChargesPaise: Math.max(0, Math.round(Number(sareeForm.otherChargesInr || 0) * 100)),
         displayOrder: Number(sareeForm.displayOrder) || 0,
         isPinned: sareeForm.isPinned,
         isFeatured: sareeForm.isFeatured,
@@ -466,6 +522,104 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       alert(err.message || 'Failed to save saree');
     } finally {
       setSavingSaree(false);
+    }
+  };
+
+  const toggleSareeFilterOption = (groupSlug: string, optionLabel: string) => {
+    setSareeForm((prev) => {
+      const current = prev.filterValues[groupSlug] || [];
+      const exists = current.includes(optionLabel);
+      const next = exists
+        ? current.filter((v) => v !== optionLabel)
+        : [...current, optionLabel];
+      return {
+        ...prev,
+        filterValues: {
+          ...prev.filterValues,
+          [groupSlug]: next,
+        },
+      };
+    });
+  };
+
+  const handleInlineAddFilterOption = async (group: FilterGroupDTO) => {
+    const label = (inlineOptionInputs[group.id] || '').trim();
+    if (!label) return;
+    try {
+      const res = await api.createAdminFilterOption(group.id, label);
+      setFilterGroups((prev) =>
+        prev.map((fg) =>
+          fg.id === group.id ? { ...fg, options: [...fg.options, res.option] } : fg
+        )
+      );
+      setSareeForm((prev) => ({
+        ...prev,
+        filterValues: {
+          ...prev.filterValues,
+          [group.slug]: Array.from(new Set([...(prev.filterValues[group.slug] || []), res.option.label])),
+        },
+      }));
+      setInlineOptionInputs((prev) => ({ ...prev, [group.id]: '' }));
+      onCatalogChanged?.();
+    } catch (err: any) {
+      alert(err.message || 'Failed to add filter value');
+    }
+  };
+
+  const handleCreateFilterGroup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newFilterGroupName.trim()) return;
+    try {
+      const res = await api.createAdminFilterGroup(newFilterGroupName.trim());
+      setFilterGroups((prev) => [...prev, res.filterGroup]);
+      setNewFilterGroupName('');
+      onCatalogChanged?.();
+    } catch (err: any) {
+      alert(err.message || 'Failed to create filter type');
+    }
+  };
+
+  const handleDeleteFilterGroup = async (id: string, name: string) => {
+    if (!confirm(`Delete filter type "${name}" and all its values?`)) return;
+    try {
+      await api.deleteAdminFilterGroup(id);
+      setFilterGroups((prev) => prev.filter((fg) => fg.id !== id));
+      onCatalogChanged?.();
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete filter type');
+    }
+  };
+
+  const handleAddFilterOption = async (groupId: string) => {
+    const label = (newOptionInputs[groupId] || '').trim();
+    if (!label) return;
+    try {
+      const res = await api.createAdminFilterOption(groupId, label);
+      setFilterGroups((prev) =>
+        prev.map((fg) =>
+          fg.id === groupId ? { ...fg, options: [...fg.options, res.option] } : fg
+        )
+      );
+      setNewOptionInputs((prev) => ({ ...prev, [groupId]: '' }));
+      onCatalogChanged?.();
+    } catch (err: any) {
+      alert(err.message || 'Failed to add filter value');
+    }
+  };
+
+  const handleDeleteFilterOption = async (groupId: string, optionId: string) => {
+    try {
+      await api.deleteAdminFilterOption(groupId, optionId);
+      setFilterGroups((prev) =>
+        prev.map((fg) =>
+          fg.id === groupId
+            ? { ...fg, options: fg.options.filter((o) => o.id !== optionId) }
+            : fg
+        )
+      );
+      onCatalogChanged?.();
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete filter value');
     }
   };
 
@@ -568,6 +722,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     { id: 'shipments', label: 'Delhivery & Orders', icon: <Truck className="w-4 h-4" /> },
     { id: 'catalog', label: 'Saree Catalog', icon: <Package className="w-4 h-4" /> },
     { id: 'saree-editor', label: sareeForm.id ? 'Edit Saree' : 'Add New Saree', icon: <Plus className="w-4 h-4" /> },
+    { id: 'filters', label: 'Filters CMS', icon: <SlidersHorizontal className="w-4 h-4" /> },
+    { id: 'users', label: 'Users & Orders', icon: <Users className="w-4 h-4" />, badge: adminUsers.length || undefined },
     { id: 'coupons', label: 'Coupons & Offers', icon: <Tag className="w-4 h-4" /> },
     { id: 'settings', label: 'Settings & Reviews', icon: <Settings className="w-4 h-4" /> },
   ];
@@ -901,6 +1057,138 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   )}
                 </div>
               </div>
+
+              {/* Net Profit & Per-Saree Cost Breakdown */}
+              {analytics.netProfitSummary && (
+                <div className="bg-surface p-5 sm:p-6 rounded-2xl border border-accent/25 shadow-xs space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h3 className="font-serif text-xl font-semibold text-primary flex items-center gap-2">
+                        <IndianRupee className="w-5 h-5 text-emerald-700" />
+                        <span>Sales &amp; Net Profit Breakdown</span>
+                      </h3>
+                      <p className="text-xs text-ink-muted">
+                        Calculated from paid/verified orders: Revenue − Product Cost − Delivery Cost − Other Charges
+                      </p>
+                    </div>
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold self-start sm:self-auto">
+                      <span>Total Net Profit:</span>
+                      <span className="text-sm font-sans tabular-nums">
+                        {formatRupees(analytics.netProfitSummary.netProfitPaise)}
+                      </span>
+                      <span className="text-[11px] font-semibold text-emerald-700">
+                        ({analytics.netProfitSummary.profitMarginPercent}% margin)
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+                    <div className="p-3 rounded-xl bg-canvas border border-accent/20">
+                      <span className="text-ink-muted block">Gross Revenue</span>
+                      <strong className="text-sm sm:text-base font-bold text-primary tabular-nums">
+                        {formatRupees(analytics.netProfitSummary.grossRevenuePaise)}
+                      </strong>
+                    </div>
+                    <div className="p-3 rounded-xl bg-canvas border border-accent/20">
+                      <span className="text-ink-muted block">Saree Cost</span>
+                      <strong className="text-sm sm:text-base font-bold text-ink-primary tabular-nums">
+                        −{formatRupees(analytics.netProfitSummary.totalProductCostPaise)}
+                      </strong>
+                    </div>
+                    <div className="p-3 rounded-xl bg-canvas border border-accent/20">
+                      <span className="text-ink-muted block">Delivery Cost</span>
+                      <strong className="text-sm sm:text-base font-bold text-ink-primary tabular-nums">
+                        −{formatRupees(analytics.netProfitSummary.totalDeliveryCostPaise)}
+                      </strong>
+                    </div>
+                    <div className="p-3 rounded-xl bg-canvas border border-accent/20">
+                      <span className="text-ink-muted block">Other Charges</span>
+                      <strong className="text-sm sm:text-base font-bold text-ink-primary tabular-nums">
+                        −{formatRupees(analytics.netProfitSummary.totalOtherChargesPaise)}
+                      </strong>
+                    </div>
+                    <div className="col-span-2 sm:col-span-1 p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                      <span className="text-emerald-800 font-semibold block">Net Profit</span>
+                      <strong className="text-sm sm:text-base font-bold text-emerald-800 tabular-nums">
+                        {formatRupees(analytics.netProfitSummary.netProfitPaise)}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {analytics.sareeProfits && analytics.sareeProfits.length > 0 && (
+                    <>
+                      {/* Mobile Saree Profit Cards */}
+                      <div className="md:hidden space-y-2.5">
+                        {analytics.sareeProfits.map((row) => (
+                          <div
+                            key={row.productId}
+                            className="p-3.5 rounded-xl bg-canvas/70 border border-accent/20 space-y-1.5 text-xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <strong className="font-serif text-sm text-primary">{row.title}</strong>
+                              <span className="px-2 py-0.5 rounded-full bg-surface border border-accent/20 font-semibold shrink-0">
+                                {row.unitsSold} sold
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-1 text-ink-muted">
+                              <span>Revenue: <strong className="text-ink-primary">{formatRupees(row.grossRevenuePaise)}</strong></span>
+                              <span>Cost: {formatRupees(row.productCostPaise)}</span>
+                              <span>Delivery: {formatRupees(row.deliveryCostPaise)}</span>
+                              <span>Other: {formatRupees(row.otherChargesPaise)}</span>
+                            </div>
+                            <div className="pt-1 border-t border-accent/15 flex justify-between font-bold text-emerald-800">
+                              <span>Net Profit</span>
+                              <span className="tabular-nums">{formatRupees(row.netProfitPaise)}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Desktop Saree Profit Table */}
+                      <div className="hidden md:block overflow-x-auto rounded-xl border border-accent/20">
+                        <table className="w-full text-xs text-left">
+                          <thead className="bg-canvas border-b border-accent/20 text-accent uppercase font-bold tracking-wider">
+                            <tr>
+                              <th className="p-3">Saree</th>
+                              <th className="p-3 text-right">Units Sold</th>
+                              <th className="p-3 text-right">Gross Revenue</th>
+                              <th className="p-3 text-right">Actual Cost</th>
+                              <th className="p-3 text-right">Delivery Cost</th>
+                              <th className="p-3 text-right">Other Charges</th>
+                              <th className="p-3 text-right">Net Profit</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-accent/15">
+                            {analytics.sareeProfits.map((row) => (
+                              <tr key={row.productId} className="hover:bg-canvas/40">
+                                <td className="p-3 font-serif font-semibold text-sm text-ink-primary">
+                                  {row.title}
+                                </td>
+                                <td className="p-3 text-right tabular-nums">{row.unitsSold}</td>
+                                <td className="p-3 text-right font-semibold tabular-nums">
+                                  {formatRupees(row.grossRevenuePaise)}
+                                </td>
+                                <td className="p-3 text-right text-ink-muted tabular-nums">
+                                  {formatRupees(row.productCostPaise)}
+                                </td>
+                                <td className="p-3 text-right text-ink-muted tabular-nums">
+                                  {formatRupees(row.deliveryCostPaise)}
+                                </td>
+                                <td className="p-3 text-right text-ink-muted tabular-nums">
+                                  {formatRupees(row.otherChargesPaise)}
+                                </td>
+                                <td className="p-3 text-right font-bold text-emerald-700 tabular-nums">
+                                  {formatRupees(row.netProfitPaise)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -1052,23 +1340,109 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             </div>
           )}
 
-          {/* TAB 3: DELHIVERY TRACKING & SHIPMENTS */}
-          {activeTab === 'shipments' && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-primary">
-                  Delhivery Tracking & Orders
-                </h2>
-                <p className="text-sm text-ink-muted">
-                  {delhiveryPersonal
-                    ? 'Personal Delhivery Mode active: Add your Delhivery tracking link so customers can track their parcel directly.'
-                    : 'Enter the Delhivery AWB / Delivery ID. Live tracking syncs automatically when your Delhivery token is configured.'}
-                </p>
+          {/* TAB 3: DELHIVERY TRACKING & ORDERS */}
+          {activeTab === 'shipments' && (() => {
+            const statusGroups: Array<{ id: string; label: string; statuses?: string[] }> = [
+              { id: 'all', label: `All (${orders.length})` },
+              {
+                id: 'pending',
+                label: `Payment Pending (${orders.filter((o) => o.status === 'pending_payment' || o.status === 'payment_submitted').length})`,
+                statuses: ['pending_payment', 'payment_submitted'],
+              },
+              {
+                id: 'paid',
+                label: `Paid (${orders.filter((o) => o.status === 'payment_verified' || o.status === 'processing').length})`,
+                statuses: ['payment_verified', 'processing'],
+              },
+              {
+                id: 'shipped',
+                label: `Shipped (${orders.filter((o) => o.status === 'shipped').length})`,
+                statuses: ['shipped'],
+              },
+              {
+                id: 'delivered',
+                label: `Delivered (${orders.filter((o) => o.status === 'delivered').length})`,
+                statuses: ['delivered'],
+              },
+              {
+                id: 'failed',
+                label: `Failed (${orders.filter((o) => o.status === 'payment_failed' || o.status === 'cancelled').length})`,
+                statuses: ['payment_failed', 'cancelled'],
+              },
+            ];
+
+            const activeGroup = statusGroups.find((g) => g.id === orderStatusFilter);
+            const q = orderSearchQuery.trim().toLowerCase();
+            const filteredAdminOrders = orders.filter((ord) => {
+              if (activeGroup?.statuses && !activeGroup.statuses.includes(ord.status)) {
+                return false;
+              }
+              if (q) {
+                const hay = [
+                  ord.orderNumber,
+                  ord.shippingName,
+                  ord.shippingPhone,
+                  ord.shippingEmail,
+                  ord.shippingCity,
+                  ord.payment?.utrReference || '',
+                ]
+                  .join(' ')
+                  .toLowerCase();
+                if (!hay.includes(q)) return false;
+              }
+              return true;
+            });
+
+            return (
+            <div className="space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                  <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-primary">
+                    Delhivery Tracking &amp; Orders
+                  </h2>
+                  <p className="text-sm text-ink-muted">
+                    {delhiveryPersonal
+                      ? 'Personal Delhivery Mode active: Filter orders by payment/delivery status or add tracking links.'
+                      : 'Filter orders by payment/delivery status and manage Delhivery AWB tracking.'}
+                  </p>
+                </div>
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-4 h-4 text-ink-muted absolute left-3 top-2.5 pointer-events-none" />
+                  <input
+                    type="text"
+                    placeholder="Search Order #, Name, UTR..."
+                    value={orderSearchQuery}
+                    onChange={(e) => setOrderSearchQuery(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-surface border border-accent/30 focus:outline-none focus:border-primary"
+                  />
+                </div>
+              </div>
+
+              {/* Admin Order Status Filter Pills */}
+              <div className="flex flex-wrap gap-2">
+                {statusGroups.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setOrderStatusFilter(g.id)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                      orderStatusFilter === g.id
+                        ? 'bg-primary text-canvas border-primary shadow-xs'
+                        : 'bg-surface text-ink-primary border-accent/25 hover:border-primary/50'
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                ))}
               </div>
 
               {/* Mobile Card View for Orders & Shipments */}
               <div className="md:hidden space-y-3">
-                {orders.map((ord) => (
+                {filteredAdminOrders.length === 0 ? (
+                  <div className="bg-surface rounded-2xl border border-accent/25 p-8 text-center text-sm text-ink-muted">
+                    No orders match this filter.
+                  </div>
+                ) : filteredAdminOrders.map((ord) => (
                   <div
                     key={ord.id}
                     className="bg-surface rounded-2xl border border-accent/25 p-4 space-y-3 shadow-xs"
@@ -1165,7 +1539,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-accent/15">
-                    {orders.map((ord) => (
+                    {filteredAdminOrders.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="p-8 text-center text-ink-muted">
+                          No orders match this filter.
+                        </td>
+                      </tr>
+                    ) : filteredAdminOrders.map((ord) => (
                       <tr key={ord.id} className="hover:bg-canvas/40 transition">
                         <td className="p-4 font-mono font-bold text-primary">#{ord.orderNumber}</td>
                         <td className="p-4">
@@ -1242,7 +1622,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 </table>
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* TAB 4: MERCHANDISING & CATALOG */}
           {activeTab === 'catalog' && (
@@ -1640,6 +2021,171 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   />
                 </div>
 
+                {/* Dynamic Storefront Filter Attributes (Multi-Select + Inline Add) */}
+                <div className="md:col-span-2 p-4 rounded-xl bg-canvas border border-accent/25 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <span className="font-semibold text-primary block">
+                        Storefront Filter Attributes <span className="text-ink-muted font-normal">(Optional — Multi-Select)</span>
+                      </span>
+                      <span className="text-xs text-ink-muted">
+                        Tag this saree with filter values (e.g. Saree Type) or add a new value inline.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('filters')}
+                      className="text-xs font-semibold text-primary underline self-start sm:self-auto"
+                    >
+                      Manage Filter Types →
+                    </button>
+                  </div>
+
+                  {filterGroups.length === 0 ? (
+                    <p className="text-xs text-ink-muted italic">
+                      No filter types created yet. Go to <strong>Filters CMS</strong> to create a filter type like "Saree Type".
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {filterGroups.map((fg) => {
+                        const selected = sareeForm.filterValues[fg.slug] || [];
+                        return (
+                          <div
+                            key={fg.id}
+                            className="p-3.5 rounded-xl bg-surface border border-accent/20 space-y-2.5"
+                          >
+                            <span className="text-xs font-bold uppercase tracking-wider text-accent block">
+                              {fg.name}
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {fg.options.map((opt) => {
+                                const isChecked = selected.includes(opt.label);
+                                return (
+                                  <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() => toggleSareeFilterOption(fg.slug, opt.label)}
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs border transition ${
+                                      isChecked
+                                        ? 'bg-primary text-canvas border-primary font-semibold'
+                                        : 'bg-canvas text-ink-primary border-accent/30 hover:border-primary'
+                                    }`}
+                                  >
+                                    {isChecked && <Check className="w-3 h-3" />}
+                                    <span>{opt.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div className="flex gap-2 pt-1">
+                              <input
+                                type="text"
+                                placeholder={`Add new ${fg.name} value...`}
+                                value={inlineOptionInputs[fg.id] || ''}
+                                onChange={(e) =>
+                                  setInlineOptionInputs((prev) => ({
+                                    ...prev,
+                                    [fg.id]: e.target.value,
+                                  }))
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleInlineAddFilterOption(fg);
+                                  }
+                                }}
+                                className="flex-1 px-2.5 py-1.5 text-xs rounded-lg bg-canvas border border-accent/30 focus:outline-none focus:border-primary"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleInlineAddFilterOption(fg)}
+                                className="px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20"
+                              >
+                                + Add
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Saree Cost & Net Profit Calculator */}
+                <div className="md:col-span-2 p-4 rounded-xl bg-canvas border border-accent/25 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <span className="font-semibold text-primary block">
+                        Unit Cost &amp; Net Profit Tracking <span className="text-ink-muted font-normal">(Admin Only — Hidden from Customers)</span>
+                      </span>
+                      <span className="text-xs text-ink-muted">
+                        Used to calculate real net profit per saree and total store profit in Analytics.
+                      </span>
+                    </div>
+                    {(() => {
+                      const sellingInr = Number(sareeForm.variants[0]?.priceInr || 0);
+                      const unitProfit =
+                        sellingInr -
+                        Number(sareeForm.costPriceInr || 0) -
+                        Number(sareeForm.deliveryCostInr || 0) -
+                        Number(sareeForm.otherChargesInr || 0);
+                      return (
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border self-start sm:self-auto ${
+                            unitProfit >= 0
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              : 'bg-red-50 text-red-800 border-red-200'
+                          }`}
+                        >
+                          Est. Profit / Saree: ₹{unitProfit.toLocaleString('en-IN')}
+                        </span>
+                      );
+                    })()}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <label className="block font-semibold mb-1">Actual Saree Cost (₹)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="e.g. 600"
+                        value={sareeForm.costPriceInr}
+                        onChange={(e) =>
+                          setSareeForm({ ...sareeForm, costPriceInr: Math.max(0, Number(e.target.value)) })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-surface border border-accent/30"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Delivery Cost / Unit (₹)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="e.g. 100"
+                        value={sareeForm.deliveryCostInr}
+                        onChange={(e) =>
+                          setSareeForm({ ...sareeForm, deliveryCostInr: Math.max(0, Number(e.target.value)) })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-surface border border-accent/30"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Other Charges / Unit (₹)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="e.g. 50"
+                        value={sareeForm.otherChargesInr}
+                        onChange={(e) =>
+                          setSareeForm({ ...sareeForm, otherChargesInr: Math.max(0, Number(e.target.value)) })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-surface border border-accent/30"
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 {/* Variants with Delete Variant Button */}
                 <div className="md:col-span-2 space-y-3 pt-2">
                   <div className="flex items-center justify-between">
@@ -1847,6 +2393,268 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             </form>
           )}
 
+          {/* TAB 4c: DYNAMIC FILTERS CMS */}
+          {activeTab === 'filters' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-primary">
+                  Dynamic Storefront Filters CMS
+                </h2>
+                <p className="text-sm text-ink-muted">
+                  Create filter types (e.g. Saree Type, Fabric, Occasion) and add values. Customers can multi-select these on the Sarees page.
+                </p>
+              </div>
+
+              <form
+                onSubmit={handleCreateFilterGroup}
+                className="bg-surface p-4 sm:p-5 rounded-2xl border border-accent/25 shadow-xs flex flex-col sm:flex-row gap-3"
+              >
+                <input
+                  type="text"
+                  required
+                  placeholder="New Filter Type (e.g. Saree Type, Border Style, Fabric)"
+                  value={newFilterGroupName}
+                  onChange={(e) => setNewFilterGroupName(e.target.value)}
+                  className="flex-1 px-3.5 py-2.5 text-sm rounded-xl bg-canvas border border-accent/30 focus:outline-none focus:border-primary"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex items-center justify-center gap-2 bg-primary text-canvas px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-primary-hover shadow shrink-0"
+                >
+                  <Plus className="w-4 h-4 text-accent" />
+                  <span>Add Filter Type</span>
+                </button>
+              </form>
+
+              {filterGroups.length === 0 ? (
+                <div className="bg-surface rounded-2xl border border-accent/25 p-10 text-center text-sm text-ink-muted">
+                  No filter types yet. Add your first filter type above (e.g. <strong>Saree Type</strong>).
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {filterGroups.map((fg) => (
+                    <div
+                      key={fg.id}
+                      className="bg-surface p-5 rounded-2xl border border-accent/25 shadow-xs space-y-4 flex flex-col justify-between"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2 pb-2 border-b border-accent/15">
+                          <div>
+                            <h3 className="font-serif text-lg font-semibold text-primary">
+                              {fg.name}
+                            </h3>
+                            <span className="text-[11px] font-mono text-ink-muted">
+                              key: {fg.slug} • {fg.options.length} value(s)
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteFilterGroup(fg.id, fg.name)}
+                            className="p-2 rounded-lg text-red-700 hover:bg-red-50 transition"
+                            title="Delete Filter Type"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          {fg.options.length === 0 ? (
+                            <span className="text-xs text-ink-muted italic">
+                              No values added yet.
+                            </span>
+                          ) : (
+                            fg.options.map((opt) => (
+                              <span
+                                key={opt.id}
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-canvas border border-accent/30 text-xs font-medium text-ink-primary"
+                              >
+                                <span>{opt.label}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteFilterOption(fg.id, opt.id)}
+                                  className="text-ink-muted hover:text-red-700 font-bold ml-0.5"
+                                  title="Remove value"
+                                >
+                                  ×
+                                </button>
+                              </span>
+                            ))
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex gap-2 pt-2 border-t border-accent/15">
+                        <input
+                          type="text"
+                          placeholder={`Add value to ${fg.name}...`}
+                          value={newOptionInputs[fg.id] || ''}
+                          onChange={(e) =>
+                            setNewOptionInputs((prev) => ({
+                              ...prev,
+                              [fg.id]: e.target.value,
+                            }))
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleAddFilterOption(fg.id);
+                            }
+                          }}
+                          className="flex-1 px-3 py-2 text-xs rounded-xl bg-canvas border border-accent/30 focus:outline-none focus:border-primary"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleAddFilterOption(fg.id)}
+                          className="px-4 py-2 rounded-xl bg-primary text-canvas text-xs font-semibold hover:bg-primary-hover"
+                        >
+                          Add
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 4d: REGISTERED USERS & THEIR ORDERS */}
+          {activeTab === 'users' && (() => {
+            const uq = userSearchQuery.trim().toLowerCase();
+            const filteredUsers = adminUsers.filter((u) => {
+              if (!uq) return true;
+              const hay = [u.email, u.name || '', u.phone || ''].join(' ').toLowerCase();
+              return hay.includes(uq);
+            });
+
+            return (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                  <div>
+                    <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-primary">
+                      Registered Users &amp; Order History
+                    </h2>
+                    <p className="text-sm text-ink-muted">
+                      {adminUsers.length} registered account(s) in D1. Tap any customer to inspect their orders.
+                    </p>
+                  </div>
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-4 h-4 text-ink-muted absolute left-3 top-2.5 pointer-events-none" />
+                    <input
+                      type="text"
+                      placeholder="Search Email, Name, Phone..."
+                      value={userSearchQuery}
+                      onChange={(e) => setUserSearchQuery(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-surface border border-accent/30 focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                </div>
+
+                {filteredUsers.length === 0 ? (
+                  <div className="bg-surface rounded-2xl border border-accent/25 p-10 text-center text-sm text-ink-muted">
+                    No registered users match your search.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {filteredUsers.map((u) => {
+                      const isExpanded = expandedUserId === u.id;
+                      return (
+                        <div
+                          key={u.id}
+                          className="bg-surface rounded-2xl border border-accent/25 shadow-xs overflow-hidden"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setExpandedUserId(isExpanded ? null : u.id)}
+                            className="w-full p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-canvas/40 transition"
+                          >
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <strong className="font-serif text-base text-primary">
+                                  {u.name || 'Customer'}
+                                </strong>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                    u.role === 'admin'
+                                      ? 'bg-primary text-canvas'
+                                      : 'bg-canvas border border-accent/30 text-ink-muted'
+                                  }`}
+                                >
+                                  {u.role}
+                                </span>
+                              </div>
+                              <p className="text-xs text-ink-muted break-all">
+                                {u.email} {u.phone ? `• ${u.phone}` : ''}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center justify-between sm:justify-end gap-4 text-xs shrink-0">
+                              <div className="text-left sm:text-right">
+                                <span className="text-ink-muted block">Orders</span>
+                                <strong className="text-sm text-ink-primary">{u.ordersCount}</strong>
+                              </div>
+                              <div className="text-left sm:text-right">
+                                <span className="text-ink-muted block">Total Paid</span>
+                                <strong className="text-sm text-primary tabular-nums">
+                                  {formatRupees(u.totalSpentPaise)}
+                                </strong>
+                              </div>
+                              {isExpanded ? (
+                                <ChevronUp className="w-4 h-4 text-ink-muted" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4 text-ink-muted" />
+                              )}
+                            </div>
+                          </button>
+
+                          {isExpanded && (
+                            <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-accent/15 bg-canvas/40">
+                              {u.orders.length === 0 ? (
+                                <p className="text-xs text-ink-muted italic py-2">
+                                  No orders placed by this user yet.
+                                </p>
+                              ) : (
+                                <div className="space-y-2">
+                                  {u.orders.map((ord) => (
+                                    <div
+                                      key={ord.id}
+                                      className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-surface border border-accent/20 text-xs"
+                                    >
+                                      <div>
+                                        <span className="font-mono font-bold text-primary">
+                                          #{ord.orderNumber}
+                                        </span>
+                                        <span className="text-ink-muted ml-2">
+                                          • {ord.itemsCount} item(s) •{' '}
+                                          {new Date(ord.createdAt).toLocaleDateString('en-IN', {
+                                            day: 'numeric',
+                                            month: 'short',
+                                            year: 'numeric',
+                                          })}
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center gap-3">
+                                        <span className="capitalize px-2 py-0.5 rounded-full bg-canvas border border-accent/25 font-semibold text-[11px]">
+                                          {ord.status.replace(/_/g, ' ')}
+                                        </span>
+                                        <strong className="text-primary tabular-nums">
+                                          {formatRupees(ord.totalPaise)}
+                                        </strong>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           {/* TAB 5: COUPONS */}
           {activeTab === 'coupons' && (
             <div className="space-y-6">
@@ -2053,6 +2861,56 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         </div>
                       </div>
                     )}
+                  </div>
+
+                  {/* Transactional Email Alert Toggles */}
+                  <div className="p-4 rounded-xl bg-canvas border border-accent/25 space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Mail className="w-4 h-4 text-primary" />
+                      <span className="font-semibold text-ink-primary">
+                        Email Alerts Configuration
+                      </span>
+                    </div>
+                    <p className="text-xs text-ink-muted">
+                      Choose which automated Gmail customer email notifications are sent.
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                      {(
+                        [
+                          { key: 'otpVerification', label: 'Login / Checkout OTP Code' },
+                          { key: 'orderCreated', label: 'Order Placed (Awaiting UPI)' },
+                          { key: 'paymentApproved', label: 'Payment Approved & Confirmed' },
+                          { key: 'paymentRejected', label: 'Payment Rejected / Action Needed' },
+                          { key: 'orderShipped', label: 'Order Shipped (Delhivery Link)' },
+                          { key: 'orderDelivered', label: 'Order Delivered & Review Invite' },
+                        ] as const
+                      ).map((item) => {
+                        const enabled = storeSettings.emailAlerts?.[item.key] !== false;
+                        return (
+                          <label
+                            key={item.key}
+                            className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-surface border border-accent/20 text-xs cursor-pointer"
+                          >
+                            <span className="font-medium text-ink-primary">{item.label}</span>
+                            <input
+                              type="checkbox"
+                              checked={enabled}
+                              onChange={(e) =>
+                                setStoreSettings({
+                                  ...storeSettings,
+                                  emailAlerts: {
+                                    ...DEFAULT_EMAIL_ALERTS,
+                                    ...(storeSettings.emailAlerts || {}),
+                                    [item.key]: e.target.checked,
+                                  },
+                                })
+                              }
+                              className="w-4 h-4 accent-primary rounded"
+                            />
+                          </label>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 

@@ -1,8 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { ProductDTO, CategoryDTO } from '@anuvarnika/shared';
+import { ProductDTO, CategoryDTO, FilterGroupDTO } from '@anuvarnika/shared';
 import { ProductCard } from '../components/ProductCard.js';
-import { RotateCcw, Sparkles, Tag, LayoutGrid, List } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { RotateCcw, Sparkles, Tag, LayoutGrid, List, SlidersHorizontal, X, Check } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface PriceBracket {
   id: string;
@@ -23,6 +23,7 @@ const PRICE_BRACKETS: PriceBracket[] = [
 interface ShopViewProps {
   products: ProductDTO[];
   categories?: CategoryDTO[];
+  filterGroups?: FilterGroupDTO[];
   initialCategory?: string;
   initialSearch?: string;
   initialLayoutMode?: 'grid' | 'row';
@@ -31,12 +32,15 @@ interface ShopViewProps {
 
 export const ShopView: React.FC<ShopViewProps> = ({
   products,
+  filterGroups = [],
   initialSearch,
   initialLayoutMode = 'grid',
   onSelectProduct,
 }) => {
   const [selectedPriceId, setSelectedPriceId] = useState<string>('all');
   const [newArrivalsOnly, setNewArrivalsOnly] = useState<boolean>(false);
+  const [selectedFilters, setSelectedFilters] = useState<Record<string, string[]>>({});
+  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [sortBy, setSortBy] = useState<string>('newest');
   const [search, setSearch] = useState<string>(initialSearch || '');
   const [layoutMode, setLayoutMode] = useState<'grid' | 'row'>(initialLayoutMode);
@@ -50,8 +54,27 @@ export const ShopView: React.FC<ShopViewProps> = ({
     [selectedPriceId]
   );
 
-  // Client filtering & sorting (Price bracket + New Arrivals)
+  const toggleFilterOption = (groupSlug: string, optionLabel: string) => {
+    setSelectedFilters((prev) => {
+      const current = prev[groupSlug] || [];
+      const exists = current.includes(optionLabel);
+      const next = exists
+        ? current.filter((v) => v !== optionLabel)
+        : [...current, optionLabel];
+      if (next.length === 0) {
+        const { [groupSlug]: _removed, ...rest } = prev;
+        return rest;
+      }
+      return { ...prev, [groupSlug]: next };
+    });
+  };
+
+  // Client filtering & sorting (Price bracket + New Arrivals + Dynamic Multi-Select CMS Filters)
   const filteredProducts = useMemo(() => {
+    const activeFilterEntries = Object.entries(selectedFilters).filter(
+      ([, vals]) => vals.length > 0
+    );
+
     return products
       .filter((p) => {
         if (newArrivalsOnly && !p.isNewArrival) {
@@ -69,6 +92,15 @@ export const ShopView: React.FC<ShopViewProps> = ({
           const matchDesc = p.description.toLowerCase().includes(q);
           if (!matchTitle && !matchDesc) return false;
         }
+        for (const [groupSlug, selectedVals] of activeFilterEntries) {
+          const productVals = (p.filterValues?.[groupSlug] || []).map((v) =>
+            v.toLowerCase()
+          );
+          const hasMatch = selectedVals.some((val) =>
+            productVals.includes(val.toLowerCase())
+          );
+          if (!hasMatch) return false;
+        }
         return true;
       })
       .sort((a, b) => {
@@ -81,17 +113,23 @@ export const ShopView: React.FC<ShopViewProps> = ({
         if (sortBy === 'newest') return b.createdAt - a.createdAt;
         return 0;
       });
-  }, [products, newArrivalsOnly, activeBracket, sortBy, search]);
+  }, [products, newArrivalsOnly, activeBracket, sortBy, search, selectedFilters]);
 
   const handleResetFilters = () => {
     setSelectedPriceId('all');
     setNewArrivalsOnly(false);
+    setSelectedFilters({});
     setSearch('');
     setSortBy('newest');
   };
 
+  const activeDynamicFilterCount = Object.values(selectedFilters).reduce(
+    (sum, vals) => sum + vals.length,
+    0
+  );
+
   const hasActiveFilters = Boolean(
-    selectedPriceId !== 'all' || newArrivalsOnly || search
+    selectedPriceId !== 'all' || newArrivalsOnly || search || activeDynamicFilterCount > 0
   );
 
   return (
@@ -170,6 +208,19 @@ export const ShopView: React.FC<ShopViewProps> = ({
 
       {/* Mobile Quick-Tap Filter Pills (Horizontal Scroll) */}
       <div className="md:hidden -mx-3 px-3 flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
+        <button
+          type="button"
+          onClick={() => setIsMobileFiltersOpen(true)}
+          className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-all active:scale-95 ${
+            activeDynamicFilterCount > 0
+              ? 'bg-primary text-canvas border-primary shadow-sm'
+              : 'bg-surface text-ink-primary border-accent/35'
+          }`}
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5 text-accent" />
+          <span>Filters{activeDynamicFilterCount > 0 ? ` (${activeDynamicFilterCount})` : ''}</span>
+        </button>
+
         <button
           onClick={() => setNewArrivalsOnly(!newArrivalsOnly)}
           className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-all active:scale-95 ${
@@ -290,6 +341,55 @@ export const ShopView: React.FC<ShopViewProps> = ({
             </div>
           </div>
 
+          {/* Dynamic Admin CMS Filter Groups (Multi-Select) */}
+          {filterGroups
+            .filter((fg) => fg.isActive && fg.options.length > 0)
+            .map((fg) => {
+              const activeVals = selectedFilters[fg.slug] || [];
+              return (
+                <div
+                  key={fg.id}
+                  className="p-4 rounded-xl bg-surface border border-accent/20 shadow-xs space-y-2.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-accent">
+                      {fg.name}
+                    </span>
+                    {activeVals.length > 0 && (
+                      <span className="text-[10px] font-bold bg-primary text-canvas px-1.5 py-0.5 rounded-full">
+                        {activeVals.length}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1.5 max-h-52 overflow-y-auto pr-1">
+                    {fg.options
+                      .filter((opt) => opt.isActive)
+                      .map((opt) => {
+                        const checked = activeVals.includes(opt.label);
+                        return (
+                          <label
+                            key={opt.id}
+                            className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors ${
+                              checked
+                                ? 'bg-primary/10 text-primary font-semibold'
+                                : 'text-ink-primary hover:bg-canvas'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleFilterOption(fg.slug, opt.label)}
+                              className="w-3.5 h-3.5 accent-primary rounded"
+                            />
+                            <span className="truncate">{opt.label}</span>
+                          </label>
+                        );
+                      })}
+                  </div>
+                </div>
+              );
+            })}
+
           {/* Price Bracket Pills */}
           <div className="p-4 rounded-xl bg-surface border border-accent/20 shadow-xs space-y-3">
             <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-accent">
@@ -333,7 +433,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
               <p className="text-xs sm:text-sm text-ink-muted max-w-sm mx-auto">
                 {products.length === 0
                   ? 'We are curating our saree collection. Please check back shortly!'
-                  : 'Try selecting a different price range or clearing New Arrivals.'}
+                  : 'Try selecting different filters or clearing your active selections.'}
               </p>
               {hasActiveFilters && (
                 <button
@@ -346,32 +446,148 @@ export const ShopView: React.FC<ShopViewProps> = ({
             </motion.div>
           ) : (
             <motion.div
-              layout
+              key={layoutMode}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
               className={
                 layoutMode === 'row'
                   ? 'flex flex-col gap-4'
                   : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6'
               }
             >
-              {filteredProducts.map((product, index) => (
-                <motion.div
-                  layout
-                  key={product.id}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: Math.min(index * 0.04, 0.25) }}
-                >
+              {filteredProducts.map((product) => (
+                <div key={product.id}>
                   <ProductCard
                     product={product}
                     onSelect={onSelectProduct}
                     layoutMode={layoutMode}
                   />
-                </motion.div>
+                </div>
               ))}
             </motion.div>
           )}
         </main>
       </div>
+
+      {/* Mobile Dynamic Multi-Select Filters Drawer */}
+      <AnimatePresence>
+        {isMobileFiltersOpen && (
+          <div className="fixed inset-0 z-50 md:hidden flex items-end">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsMobileFiltersOpen(false)}
+              className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            />
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+              className="relative w-full max-h-[82vh] bg-surface rounded-t-3xl border-t border-accent/25 shadow-2xl flex flex-col z-10 overflow-hidden"
+            >
+              <div className="flex items-center justify-between px-5 py-4 border-b border-accent/20 bg-canvas/50">
+                <div>
+                  <h3 className="font-serif text-lg font-bold text-primary">Filter Sarees</h3>
+                  <p className="text-[11px] text-ink-muted">
+                    Select one or more options across categories
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileFiltersOpen(false)}
+                  className="p-2 rounded-full text-ink-muted hover:text-primary"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5 space-y-5 overscroll-contain">
+                {filterGroups
+                  .filter((fg) => fg.isActive && fg.options.length > 0)
+                  .map((fg) => {
+                    const activeVals = selectedFilters[fg.slug] || [];
+                    return (
+                      <div key={fg.id} className="space-y-2.5">
+                        <span className="text-xs font-bold uppercase tracking-wider text-accent block">
+                          {fg.name}
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {fg.options
+                            .filter((opt) => opt.isActive)
+                            .map((opt) => {
+                              const checked = activeVals.includes(opt.label);
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() => toggleFilterOption(fg.slug, opt.label)}
+                                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border transition ${
+                                    checked
+                                      ? 'bg-primary text-canvas border-primary font-semibold'
+                                      : 'bg-canvas text-ink-primary border-accent/30'
+                                  }`}
+                                >
+                                  {checked && <Check className="w-3 h-3" />}
+                                  <span>{opt.label}</span>
+                                </button>
+                              );
+                            })}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                <div className="space-y-2.5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-accent block">
+                    Price Range
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {PRICE_BRACKETS.map((bracket) => {
+                      const active = selectedPriceId === bracket.id;
+                      return (
+                        <button
+                          key={bracket.id}
+                          type="button"
+                          onClick={() => setSelectedPriceId(bracket.id)}
+                          className={`px-3 py-1.5 rounded-full text-xs border transition ${
+                            active
+                              ? 'bg-primary text-canvas border-primary font-semibold'
+                              : 'bg-canvas text-ink-primary border-accent/30'
+                          }`}
+                        >
+                          {bracket.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 border-t border-accent/20 bg-surface flex gap-3">
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="px-4 py-3 rounded-xl border border-accent/35 text-xs font-semibold text-ink-primary"
+                  >
+                    Reset All
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsMobileFiltersOpen(false)}
+                  className="flex-1 py-3 rounded-xl bg-primary text-canvas text-xs font-bold shadow-md"
+                >
+                  Show {filteredProducts.length} Sarees
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

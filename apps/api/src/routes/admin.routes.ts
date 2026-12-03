@@ -383,8 +383,14 @@ adminRouter.get('/products', async (c) => {
       const totalStock = variants.reduce((sum, v) => sum + v.stockQty, 0);
       const totalReserved = variants.reduce((sum, v) => sum + v.reservedStock, 0);
 
+      let filterValues: Record<string, string[]> = {};
+      try {
+        filterValues = JSON.parse(p.filterValuesJson || '{}');
+      } catch {}
+
       return {
         ...p,
+        filterValues,
         categoryName: category?.name,
         images,
         variants,
@@ -452,6 +458,10 @@ adminRouter.post('/products', async (c) => {
     occasion: data.occasion || null,
     fabric: data.fabric || null,
     instagramUrl: data.instagramUrl || null,
+    filterValuesJson: JSON.stringify(data.filterValues || {}),
+    costPricePaise: data.costPricePaise ?? 0,
+    deliveryCostPaise: data.deliveryCostPaise ?? 0,
+    otherChargesPaise: data.otherChargesPaise ?? 0,
     baseMrpPaise,
     basePricePaise,
     displayOrder: data.displayOrder,
@@ -532,6 +542,10 @@ adminRouter.put('/products/:id', async (c) => {
   if (body.description !== undefined) updates.description = body.description;
   if (body.fabric !== undefined) updates.fabric = body.fabric;
   if (body.instagramUrl !== undefined) updates.instagramUrl = body.instagramUrl || null;
+  if (body.filterValues !== undefined) updates.filterValuesJson = JSON.stringify(body.filterValues || {});
+  if (body.costPricePaise !== undefined) updates.costPricePaise = Math.max(0, Number(body.costPricePaise) || 0);
+  if (body.deliveryCostPaise !== undefined) updates.deliveryCostPaise = Math.max(0, Number(body.deliveryCostPaise) || 0);
+  if (body.otherChargesPaise !== undefined) updates.otherChargesPaise = Math.max(0, Number(body.otherChargesPaise) || 0);
   if (body.weaveType !== undefined) updates.weaveType = body.weaveType;
   if (body.occasion !== undefined) updates.occasion = body.occasion;
   if (body.blouseDetails !== undefined) updates.blouseDetails = body.blouseDetails;
@@ -799,7 +813,7 @@ adminRouter.get('/analytics', async (c) => {
   ).length;
 
   const outOfStockCount = allVariants.filter(
-    (v) => v.stockQty - v.reservedStock <= 0
+    (v) => v.stockQty <= 0
   ).length;
 
   // 3. Most Viewed Sarees
@@ -824,18 +838,49 @@ adminRouter.get('/analytics', async (c) => {
     })
   );
 
-  // 4. Most Ordered Sarees
+  // 4. Most Ordered Sarees & Net Profit Breakdown (from paid/verified orders only)
+  const verifiedOrderIds = new Set(verifiedOrders.map((o) => o.id));
   const allOrderItems = await db.query.orderItems.findMany();
-  const salesByProduct = new Map<string, { title: string; count: number; totalSoldPaise: number }>();
+  const verifiedItems = allOrderItems.filter((item) => verifiedOrderIds.has(item.orderId));
 
-  for (const item of allOrderItems) {
+  const salesByProduct = new Map<
+    string,
+    {
+      title: string;
+      count: number;
+      totalSoldPaise: number;
+      productCostPaise: number;
+      deliveryCostPaise: number;
+      otherChargesPaise: number;
+    }
+  >();
+
+  let totalProductCostPaise = 0;
+  let totalDeliveryCostPaise = 0;
+  let totalOtherChargesPaise = 0;
+
+  for (const item of verifiedItems) {
+    const pCost = (item.costPricePaise ?? 0) * item.quantity;
+    const dCost = (item.deliveryCostPaise ?? 0) * item.quantity;
+    const oCost = (item.otherChargesPaise ?? 0) * item.quantity;
+
+    totalProductCostPaise += pCost;
+    totalDeliveryCostPaise += dCost;
+    totalOtherChargesPaise += oCost;
+
     const existing = salesByProduct.get(item.productId) || {
       title: item.title,
       count: 0,
       totalSoldPaise: 0,
+      productCostPaise: 0,
+      deliveryCostPaise: 0,
+      otherChargesPaise: 0,
     };
     existing.count += item.quantity;
     existing.totalSoldPaise += item.totalPaise;
+    existing.productCostPaise += pCost;
+    existing.deliveryCostPaise += dCost;
+    existing.otherChargesPaise += oCost;
     salesByProduct.set(item.productId, existing);
   }
 
@@ -843,6 +888,27 @@ adminRouter.get('/analytics', async (c) => {
     .map(([id, val]) => ({ id, title: val.title, orderCount: val.count, totalSoldPaise: val.totalSoldPaise }))
     .sort((a, b) => b.orderCount - a.orderCount)
     .slice(0, 5);
+
+  const sareeProfits = Array.from(salesByProduct.entries())
+    .map(([productId, val]) => ({
+      productId,
+      title: val.title,
+      unitsSold: val.count,
+      grossRevenuePaise: val.totalSoldPaise,
+      productCostPaise: val.productCostPaise,
+      deliveryCostPaise: val.deliveryCostPaise,
+      otherChargesPaise: val.otherChargesPaise,
+      netProfitPaise:
+        val.totalSoldPaise - val.productCostPaise - val.deliveryCostPaise - val.otherChargesPaise,
+    }))
+    .sort((a, b) => b.netProfitPaise - a.netProfitPaise);
+
+  const netProfitPaise =
+    totalRevenuePaise - totalProductCostPaise - totalDeliveryCostPaise - totalOtherChargesPaise;
+  const profitMarginPercent =
+    totalRevenuePaise > 0
+      ? Math.round((netProfitPaise / totalRevenuePaise) * 1000) / 10
+      : 0;
 
   // 5. Daily Revenue Breakdown (Last 7 Days)
   const dailyMap = new Map<string, { revenuePaise: number; ordersCount: number }>();
@@ -880,6 +946,16 @@ adminRouter.get('/analytics', async (c) => {
       mostOrdered,
       dailyRevenue,
       recentOrders: allOrders.slice(0, 10),
+      netProfitSummary: {
+        grossRevenuePaise: totalRevenuePaise,
+        totalProductCostPaise,
+        totalDeliveryCostPaise,
+        totalOtherChargesPaise,
+        totalDiscountPaise,
+        netProfitPaise,
+        profitMarginPercent,
+      },
+      sareeProfits,
     },
   });
 });
@@ -903,4 +979,174 @@ adminRouter.get('/notifications', async (c) => {
     pendingPayments,
     notifications,
   });
+});
+
+// --- DYNAMIC FILTERS CMS ---
+adminRouter.get('/filters', async (c) => {
+  const db = getDb(c.env);
+  const [groups, options] = await Promise.all([
+    db.query.filterGroups.findMany({
+      orderBy: [asc(schema.filterGroups.displayOrder), asc(schema.filterGroups.createdAt)],
+    }),
+    db.query.filterOptions.findMany({
+      orderBy: [asc(schema.filterOptions.displayOrder), asc(schema.filterOptions.createdAt)],
+    }),
+  ]);
+
+  return c.json({
+    filters: groups.map((g) => ({
+      ...g,
+      options: options.filter((o) => o.groupId === g.id),
+    })),
+  });
+});
+
+adminRouter.post('/filters', async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const name = String(body.name || '').trim();
+  if (!name) return c.json({ error: 'Filter type name is required' }, 400);
+
+  const db = getDb(c.env);
+  const now = Date.now();
+  const baseSlug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '') || `filter-${now}`;
+
+  const existingSlug = await db.query.filterGroups.findFirst({
+    where: eq(schema.filterGroups.slug, baseSlug),
+  });
+  const slug = existingSlug ? `${baseSlug}-${Math.random().toString(36).substring(2, 5)}` : baseSlug;
+  const id = `fg_${now}_${Math.random().toString(36).substring(2, 6)}`;
+
+  await db.insert(schema.filterGroups).values({
+    id,
+    name,
+    slug,
+    displayOrder: Number(body.displayOrder) || 0,
+    isActive: true,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  return c.json({
+    success: true,
+    filterGroup: { id, name, slug, displayOrder: Number(body.displayOrder) || 0, isActive: true, options: [] },
+  });
+});
+
+adminRouter.put('/filters/:id', async (c) => {
+  const id = c.req.param('id');
+  const body = await c.req.json().catch(() => ({}));
+  const db = getDb(c.env);
+
+  const updates: Partial<typeof schema.filterGroups.$inferInsert> = {
+    updatedAt: Date.now(),
+  };
+  if (body.name !== undefined) updates.name = String(body.name).trim();
+  if (body.isActive !== undefined) updates.isActive = Boolean(body.isActive);
+  if (body.displayOrder !== undefined) updates.displayOrder = Number(body.displayOrder) || 0;
+
+  await db.update(schema.filterGroups).set(updates).where(eq(schema.filterGroups.id, id));
+  return c.json({ success: true });
+});
+
+adminRouter.delete('/filters/:id', async (c) => {
+  const id = c.req.param('id');
+  const db = getDb(c.env);
+  await db.delete(schema.filterGroups).where(eq(schema.filterGroups.id, id));
+  return c.json({ success: true });
+});
+
+adminRouter.post('/filters/:groupId/options', async (c) => {
+  const groupId = c.req.param('groupId');
+  const body = await c.req.json().catch(() => ({}));
+  const label = String(body.label || '').trim();
+  if (!label) return c.json({ error: 'Filter value label is required' }, 400);
+
+  const db = getDb(c.env);
+  const group = await db.query.filterGroups.findFirst({
+    where: eq(schema.filterGroups.id, groupId),
+  });
+  if (!group) return c.json({ error: 'Filter type not found' }, 404);
+
+  const now = Date.now();
+  const slug =
+    label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '') || `opt-${now}`;
+  const id = `fo_${now}_${Math.random().toString(36).substring(2, 6)}`;
+
+  await db.insert(schema.filterOptions).values({
+    id,
+    groupId,
+    label,
+    slug,
+    displayOrder: Number(body.displayOrder) || 0,
+    isActive: true,
+    createdAt: now,
+  });
+
+  return c.json({
+    success: true,
+    option: { id, groupId, label, slug, displayOrder: Number(body.displayOrder) || 0, isActive: true },
+  });
+});
+
+adminRouter.delete('/filters/:groupId/options/:optionId', async (c) => {
+  const optionId = c.req.param('optionId');
+  const db = getDb(c.env);
+  await db.delete(schema.filterOptions).where(eq(schema.filterOptions.id, optionId));
+  return c.json({ success: true });
+});
+
+// --- REGISTERED USERS & THEIR ORDERS ---
+adminRouter.get('/users', async (c) => {
+  const db = getDb(c.env);
+  const [allUsers, allOrders, allItems] = await Promise.all([
+    db.query.users.findMany({
+      orderBy: [desc(schema.users.createdAt)],
+    }),
+    db.query.orders.findMany({
+      orderBy: [desc(schema.orders.createdAt)],
+    }),
+    db.query.orderItems.findMany(),
+  ]);
+
+  const itemsCountByOrder = new Map<string, number>();
+  for (const it of allItems) {
+    itemsCountByOrder.set(it.orderId, (itemsCountByOrder.get(it.orderId) || 0) + it.quantity);
+  }
+
+  const paidStatuses = new Set(['payment_verified', 'processing', 'shipped', 'delivered']);
+
+  const usersSummary = allUsers.map((u) => {
+    const userOrders = allOrders.filter((o) => o.userId === u.id);
+    const totalSpentPaise = userOrders
+      .filter((o) => paidStatuses.has(o.status))
+      .reduce((sum, o) => sum + o.totalPaise, 0);
+
+    return {
+      id: u.id,
+      email: u.email,
+      name: u.name,
+      phone: u.phone,
+      role: u.role,
+      createdAt: u.createdAt,
+      ordersCount: userOrders.length,
+      totalSpentPaise,
+      lastOrderAt: userOrders[0]?.createdAt ?? null,
+      orders: userOrders.map((o) => ({
+        id: o.id,
+        orderNumber: o.orderNumber,
+        status: o.status,
+        totalPaise: o.totalPaise,
+        createdAt: o.createdAt,
+        itemsCount: itemsCountByOrder.get(o.id) || 0,
+      })),
+    };
+  });
+
+  return c.json({ users: usersSummary });
 });

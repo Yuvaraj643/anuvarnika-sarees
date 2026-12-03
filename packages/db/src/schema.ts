@@ -100,6 +100,10 @@ export const products = sqliteTable(
     occasion: text('occasion'),
     fabric: text('fabric'),
     instagramUrl: text('instagram_url'),
+    filterValuesJson: text('filter_values_json').notNull().default('{}'),
+    costPricePaise: integer('cost_price_paise').notNull().default(0),
+    deliveryCostPaise: integer('delivery_cost_paise').notNull().default(0),
+    otherChargesPaise: integer('other_charges_paise').notNull().default(0),
     baseMrpPaise: integer('base_mrp_paise').notNull(),
     basePricePaise: integer('base_price_paise').notNull(),
     displayOrder: integer('display_order').notNull().default(0),
@@ -352,6 +356,9 @@ export const orderItems = sqliteTable(
     colorName: text('color_name').notNull(),
     sku: text('sku').notNull(),
     pricePaise: integer('price_paise').notNull(),
+    costPricePaise: integer('cost_price_paise').notNull().default(0),
+    deliveryCostPaise: integer('delivery_cost_paise').notNull().default(0),
+    otherChargesPaise: integer('other_charges_paise').notNull().default(0),
     quantity: integer('quantity').notNull(),
     totalPaise: integer('total_paise').notNull(),
     imageUrl: text('image_url').notNull(),
@@ -502,3 +509,37 @@ export const dailyVisits = sqliteTable('daily_visits', {
   uniqueVisitors: integer('unique_visitors').notNull().default(0),
   pageViews: integer('page_views').notNull().default(0),
 });
+
+// --- DYNAMIC ADMIN FILTERS CMS ---
+export const filterGroups = sqliteTable(
+  'filter_groups',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    slug: text('slug').notNull().unique(),
+    displayOrder: integer('display_order').notNull().default(0),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (table) => ({
+    slugIdx: uniqueIndex('filter_groups_slug_idx').on(table.slug),
+    orderIdx: index('filter_groups_order_idx').on(table.displayOrder),
+  })
+);
+
+export const filterOptions = sqliteTable(
+  'filter_options',
+  {
+    id: text('id').primaryKey(),
+    groupId: text('group_id').notNull().references(() => filterGroups.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    slug: text('slug').notNull(),
+    displayOrder: integer('display_order').notNull().default(0),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+    createdAt: integer('created_at').notNull(),
+  },
+  (table) => ({
+    groupIdx: index('filter_options_group_idx').on(table.groupId),
+  })
+);

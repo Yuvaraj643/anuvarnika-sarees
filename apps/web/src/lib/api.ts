@@ -5,6 +5,8 @@ import {
   CategoryDTO,
   OrderDTO,
   AnalyticsSummaryDTO,
+  FilterGroupDTO,
+  AdminUserSummaryDTO,
 } from '@anuvarnika/shared';
 
 const BASE_URL = ((import.meta as any).env?.VITE_API_URL || '').replace(/\/+$/, '');
@@ -207,6 +209,7 @@ export const api = {
 
   // Catalog
   getCategories: () => cachedFetchJson<{ categories: CategoryDTO[] }>('/api/categories', 120_000),
+  getFilters: () => cachedFetchJson<{ filters: FilterGroupDTO[] }>('/api/filters', 120_000),
   getProducts: async (params?: Record<string, string>) => {
     const query = new URLSearchParams(params).toString();
     const res = await cachedFetchJson<{ products: ProductDTO[]; count: number }>(
@@ -375,6 +378,50 @@ export const api = {
     }>('/api/admin/analytics/traffic'),
   getAdminNotifications: () =>
     fetchJson<{ pendingApprovalsCount: number; pendingPayments: any[]; notifications?: any[] }>('/api/admin/notifications'),
+
+  // Admin Filters CMS
+  getAdminFilters: () => fetchJson<{ filters: FilterGroupDTO[] }>('/api/admin/filters'),
+  createAdminFilterGroup: async (name: string) => {
+    const res = await fetchJson<{ success: boolean; filterGroup: FilterGroupDTO }>('/api/admin/filters', {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    });
+    invalidateApiCache('/api/filters');
+    return res;
+  },
+  updateAdminFilterGroup: async (id: string, payload: Partial<FilterGroupDTO>) => {
+    const res = await fetchJson<{ success: boolean }>(`/api/admin/filters/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    invalidateApiCache('/api/filters');
+    return res;
+  },
+  deleteAdminFilterGroup: async (id: string) => {
+    const res = await fetchJson<{ success: boolean }>(`/api/admin/filters/${id}`, {
+      method: 'DELETE',
+    });
+    invalidateApiCache('/api/filters');
+    return res;
+  },
+  createAdminFilterOption: async (groupId: string, label: string) => {
+    const res = await fetchJson<{ success: boolean; option: any }>(`/api/admin/filters/${groupId}/options`, {
+      method: 'POST',
+      body: JSON.stringify({ label }),
+    });
+    invalidateApiCache('/api/filters');
+    return res;
+  },
+  deleteAdminFilterOption: async (groupId: string, optionId: string) => {
+    const res = await fetchJson<{ success: boolean }>(`/api/admin/filters/${groupId}/options/${optionId}`, {
+      method: 'DELETE',
+    });
+    invalidateApiCache('/api/filters');
+    return res;
+  },
+
+  // Admin Registered Users & Orders
+  getAdminUsers: () => fetchJson<{ users: AdminUserSummaryDTO[] }>('/api/admin/users'),
 
   // Visitor Counter
   recordVisit: (isUniqueToday: boolean) =>
