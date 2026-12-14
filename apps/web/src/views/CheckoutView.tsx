@@ -83,7 +83,18 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       setOrderError(null);
 
       const orderPayload = {
-        items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+        items: items
+          .filter((i) => i.itemType !== 'hamper')
+          .map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+        hamperItems: items
+          .filter((i) => i.itemType === 'hamper' && i.hamperId)
+          .map((i) => ({
+            hamperId: i.hamperId!,
+            variantId: i.variantId.split('__')[0],
+            bangleSize: i.bangleSize || null,
+            giftMessage: i.giftMessage || null,
+            quantity: i.quantity,
+          })),
         couponCode: couponCode || undefined,
         shipping: {
           ...shipping,
@@ -358,10 +369,27 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 <span>Insured Delhivery</span>
                 <span>{shippingFeePaise === 0 ? <strong className="text-emerald-700">Free</strong> : formatRupees(shippingFeePaise)}</span>
               </div>
+              <div className="flex justify-between text-ink-muted">
+                <span>Applicable Taxes</span>
+                <span className="text-emerald-700 font-medium">Included in price</span>
+              </div>
               <div className="flex justify-between text-base font-bold text-ink-primary pt-2 border-t border-accent/20">
                 <span>Payable Amount</span>
                 <span className="font-serif text-xl text-primary">{formatRupees(totalPaise)}</span>
               </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-canvas border border-accent/20 text-[11px] text-ink-muted space-y-1 leading-relaxed">
+              <p>
+                <strong className="text-ink-primary">Estimated Dispatch:</strong>{' '}
+                {items.some((i) => i.itemType === 'hamper')
+                  ? '3–5 business days (carefully packed Gift Hamper)'
+                  : '1–2 business days via insured Delhivery'}
+              </p>
+              <p>
+                <strong className="text-ink-primary">Returns &amp; Cancellations:</strong>{' '}
+                Orders can be cancelled prior to dispatch. Customized or opened gift hampers are eligible for exchange only in case of transit damage (unboxing video required).
+              </p>
             </div>
           </div>
         </motion.div>

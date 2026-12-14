@@ -338,3 +338,75 @@ export interface AdminUserSummaryDTO {
     itemsCount: number;
   }>;
 }
+
+export type HamperCollection = 'classic' | 'royal' | 'customized';
+
+export interface HamperVariantDTO {
+  id: string;
+  colorName: string;
+  colorHex: string;
+  sku: string;
+  pricePaise: number;
+  stockQty: number;
+}
+
+export interface HamperImageDTO {
+  id: string;
+  imageUrl: string;
+  label?: string;
+  displayOrder: number;
+}
+
+export interface HamperDTO {
+  id: string;
+  title: string;
+  slug: string;
+  collection: HamperCollection;
+  subtitle: string | null;
+  description: string;
+  contents: string[];
+  occasions: string[];
+  bangleSizes: string[];
+  packagingDetails: string | null;
+  dispatchDays: string;
+  basePricePaise: number;
+  mrpPaise: number;
+  costPricePaise?: number;
+  deliveryCostPaise?: number;
+  otherChargesPaise?: number;
+  stockQty: number;
+  reservedStock: number;
+  availableStock: number;
+  variants: HamperVariantDTO[];
+  images: HamperImageDTO[];
+  isFeatured: boolean;
+  isActive: boolean;
+  displayOrder: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface CustomHamperRequestDTO {
+  id: string;
+  requestNumber: string;
+  userId: string | null;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  sareeType: string;
+  sareeColor: string;
+  sareeDesign: string | null;
+  banglesSelection: string;
+  bangleSize: string;
+  earringsSelection: string;
+  accessories: string[];
+  occasion: string;
+  packaging: string;
+  giftMessage: string | null;
+  preferredDeliveryDate: string | null;
+  quotedPricePaise: number | null;
+  adminNotes: string | null;
+  status: 'new' | 'quoted' | 'confirmed' | 'cancelled';
+  createdAt: number;
+  updatedAt: number;
+}

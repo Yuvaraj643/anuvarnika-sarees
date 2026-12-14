@@ -8,8 +8,10 @@ import {
   DelhiveryAwbSchema,
   ProductCreateUpdateSchema,
   CouponCreateUpdateSchema,
+  HamperCreateUpdateSchema,
   generateDelhiveryTrackingUrl,
 } from '@anuvarnika/shared';
+import { mapHamperRow } from './hampers.routes.js';
 import { requireAdmin } from '../middleware/auth.js';
 import {
   commitStockSaleAtomic,
@@ -103,14 +105,28 @@ adminRouter.post('/payments/:id/verify', async (c) => {
     return c.json({ error: 'Associated order not found' }, 404);
   }
 
-  const orderItems = await db.query.orderItems.findMany({
-    where: eq(schema.orderItems.orderId, order.id),
-  });
+  const [orderItems, orderHamperItems] = await Promise.all([
+    db.query.orderItems.findMany({
+      where: eq(schema.orderItems.orderId, order.id),
+    }),
+    db.query.orderHamperItems.findMany({
+      where: eq(schema.orderHamperItems.orderId, order.id),
+    }),
+  ]);
 
   if (action === 'approve') {
     // 1. Commit Real Stock: Decrement stock_qty and clear reserved_stock
     for (const item of orderItems) {
       await commitStockSaleAtomic(db, item.variantId, item.quantity, order.id);
+    }
+    for (const hItem of orderHamperItems) {
+      await db.run(
+        sql`UPDATE hampers
+            SET stock_qty = MAX(0, stock_qty - ${hItem.quantity}),
+                reserved_stock = MAX(0, reserved_stock - ${hItem.quantity}),
+                updated_at = ${now}
+            WHERE id = ${hItem.hamperId}`
+      );
     }
 
     // 2. Update Payment Status to 'approved'
@@ -155,6 +171,14 @@ adminRouter.post('/payments/:id/verify', async (c) => {
         item.quantity,
         order.id,
         `Payment rejected: ${rejectionReason || 'Invalid bank credit'}`
+      );
+    }
+    for (const hItem of orderHamperItems) {
+      await db.run(
+        sql`UPDATE hampers
+            SET reserved_stock = MAX(0, reserved_stock - ${hItem.quantity}),
+                updated_at = ${now}
+            WHERE id = ${hItem.hamperId}`
       );
     }
 
@@ -1149,4 +1173,149 @@ adminRouter.get('/users', async (c) => {
   });
 
   return c.json({ users: usersSummary });
+});
+
+// --- ADMIN GIFT HAMPERS MANAGEMENT ---
+adminRouter.get('/hampers', async (c) => {
+  const db = getDb(c.env);
+  const rows = await db.query.hampers.findMany({
+    orderBy: [asc(schema.hampers.displayOrder), desc(schema.hampers.createdAt)],
+  });
+  return c.json({ hampers: rows.map((r) => mapHamperRow(r, true)) });
+});
+
+adminRouter.post('/hampers', async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = HamperCreateUpdateSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.errors[0]?.message || 'Invalid hamper data' }, 400);
+  }
+  const data = parsed.data;
+  const db = getDb(c.env);
+  const now = Date.now();
+  const id = `hmp_${now}_${Math.random().toString(36).substring(2, 6)}`;
+
+  const variantsWithIds = (data.variants || []).map((v, idx) => ({
+    ...v,
+    id: v.id || `hvar_${now}_${idx}`,
+  }));
+  const imagesWithIds = (data.images || []).map((img, idx) => ({
+    ...img,
+    id: img.id || `himg_${now}_${idx}`,
+  }));
+
+  await db.insert(schema.hampers).values({
+    id,
+    title: data.title.trim(),
+    slug: data.slug.trim(),
+    collection: data.collection,
+    subtitle: data.subtitle || null,
+    description: data.description.trim(),
+    contentsJson: JSON.stringify(data.contents || []),
+    occasionsJson: JSON.stringify(data.occasions || []),
+    bangleSizesJson: JSON.stringify(data.bangleSizes || ['2.2', '2.4', '2.6', '2.8']),
+    packagingDetails: data.packagingDetails || null,
+    dispatchDays: data.dispatchDays || '3–5 business days',
+    basePricePaise: data.basePricePaise,
+    mrpPaise: data.mrpPaise,
+    costPricePaise: data.costPricePaise ?? 0,
+    deliveryCostPaise: data.deliveryCostPaise ?? 0,
+    otherChargesPaise: data.otherChargesPaise ?? 0,
+    stockQty: data.stockQty,
+    reservedStock: 0,
+    variantsJson: JSON.stringify(variantsWithIds),
+    imagesJson: JSON.stringify(imagesWithIds),
+    isFeatured: data.isFeatured,
+    isActive: data.isActive,
+    displayOrder: data.displayOrder,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  return c.json({ success: true, hamperId: id });
+});
+
+adminRouter.put('/hampers/:id', async (c) => {
+  const id = c.req.param('id');
+  const body = await c.req.json().catch(() => ({}));
+  const db = getDb(c.env);
+  const existing = await db.query.hampers.findFirst({ where: eq(schema.hampers.id, id) });
+  if (!existing) return c.json({ error: 'Hamper not found' }, 404);
+
+  const now = Date.now();
+  const updates: Partial<typeof schema.hampers.$inferInsert> = { updatedAt: now };
+  if (body.title !== undefined) updates.title = String(body.title).trim();
+  if (body.collection !== undefined) updates.collection = body.collection;
+  if (body.subtitle !== undefined) updates.subtitle = body.subtitle || null;
+  if (body.description !== undefined) updates.description = String(body.description).trim();
+  if (body.contents !== undefined) updates.contentsJson = JSON.stringify(body.contents);
+  if (body.occasions !== undefined) updates.occasionsJson = JSON.stringify(body.occasions);
+  if (body.bangleSizes !== undefined) updates.bangleSizesJson = JSON.stringify(body.bangleSizes);
+  if (body.packagingDetails !== undefined) updates.packagingDetails = body.packagingDetails || null;
+  if (body.dispatchDays !== undefined) updates.dispatchDays = body.dispatchDays;
+  if (body.basePricePaise !== undefined) updates.basePricePaise = Number(body.basePricePaise);
+  if (body.mrpPaise !== undefined) updates.mrpPaise = Number(body.mrpPaise);
+  if (body.costPricePaise !== undefined) updates.costPricePaise = Number(body.costPricePaise) || 0;
+  if (body.deliveryCostPaise !== undefined) updates.deliveryCostPaise = Number(body.deliveryCostPaise) || 0;
+  if (body.otherChargesPaise !== undefined) updates.otherChargesPaise = Number(body.otherChargesPaise) || 0;
+  if (body.stockQty !== undefined) updates.stockQty = Number(body.stockQty);
+  if (body.variants !== undefined) {
+    updates.variantsJson = JSON.stringify(
+      (body.variants || []).map((v: any, idx: number) => ({
+        ...v,
+        id: v.id || `hvar_${now}_${idx}`,
+      }))
+    );
+  }
+  if (body.images !== undefined) {
+    updates.imagesJson = JSON.stringify(
+      (body.images || []).map((img: any, idx: number) => ({
+        ...img,
+        id: img.id || `himg_${now}_${idx}`,
+      }))
+    );
+  }
+  if (body.isFeatured !== undefined) updates.isFeatured = Boolean(body.isFeatured);
+  if (body.isActive !== undefined) updates.isActive = Boolean(body.isActive);
+  if (body.displayOrder !== undefined) updates.displayOrder = Number(body.displayOrder) || 0;
+
+  await db.update(schema.hampers).set(updates).where(eq(schema.hampers.id, id));
+  return c.json({ success: true });
+});
+
+adminRouter.delete('/hampers/:id', async (c) => {
+  const id = c.req.param('id');
+  const db = getDb(c.env);
+  await db.update(schema.hampers).set({ isActive: false, updatedAt: Date.now() }).where(eq(schema.hampers.id, id));
+  return c.json({ success: true });
+});
+
+// --- ADMIN CUSTOM HAMPER REQUESTS ---
+adminRouter.get('/custom-requests', async (c) => {
+  const db = getDb(c.env);
+  const rows = await db.query.customHamperRequests.findMany({
+    orderBy: [desc(schema.customHamperRequests.createdAt)],
+  });
+  return c.json({
+    requests: rows.map((r) => {
+      let accessories: string[] = [];
+      try { accessories = JSON.parse(r.accessoriesJson || '[]'); } catch {}
+      return { ...r, accessories };
+    }),
+  });
+});
+
+adminRouter.put('/custom-requests/:id', async (c) => {
+  const id = c.req.param('id');
+  const body = await c.req.json().catch(() => ({}));
+  const db = getDb(c.env);
+  const updates: Partial<typeof schema.customHamperRequests.$inferInsert> = {
+    updatedAt: Date.now(),
+  };
+  if (body.status !== undefined) updates.status = body.status;
+  if (body.quotedPricePaise !== undefined) updates.quotedPricePaise = body.quotedPricePaise;
+  if (body.adminNotes !== undefined) updates.adminNotes = body.adminNotes;
+
+  await db.update(schema.customHamperRequests).set(updates).where(eq(schema.customHamperRequests.id, id));
+  return c.json({ success: true });
 });

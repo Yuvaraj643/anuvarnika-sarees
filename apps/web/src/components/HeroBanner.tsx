@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, Sparkles, Shield, Award, Truck, CheckCircle2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { AnimatedVisitorCounter } from './AnimatedVisitorCounter.js';
+import { SmartImage } from './SmartImage.js';
 
 interface HeroBannerProps {
   onExplore: () => void;
@@ -145,7 +146,8 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExplore, onAbout, visi
               <div className="absolute -inset-2.5 sm:-inset-3.5 rounded-3xl border border-accent/45 transform rotate-2 pointer-events-none transition-transform duration-500 group-hover:rotate-3" />
 
               <div className="relative rounded-2xl overflow-hidden shadow-2xl bg-surface border border-accent/30 aspect-[4/5] group silk-shimmer-wrapper">
-                <img
+                <SmartImage
+                  priority
                   src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1000&q=85"
                   alt="AnuVarnika Signature Crimson Silk Saree"
                   className="w-full h-full object-cover object-top group-hover:scale-108 transition-transform duration-700 ease-out"

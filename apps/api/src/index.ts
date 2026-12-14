@@ -10,6 +10,7 @@ import { ordersRouter } from './routes/orders.routes.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { uploadRouter } from './routes/upload.routes.js';
 import { analyticsRouter } from './routes/analytics.js';
+import { hampersRouter } from './routes/hampers.routes.js';
 
 const app = new Hono<AppContext>();
 
@@ -44,5 +45,6 @@ app.route('/api/orders', ordersRouter);
 app.route('/api/admin', adminRouter);
 app.route('/api/upload', uploadRouter);
 app.route('/api', analyticsRouter);
+app.route('/api/hampers', hampersRouter);
 
 export default app;

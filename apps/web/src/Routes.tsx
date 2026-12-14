@@ -8,25 +8,31 @@ import { MyOrdersView } from './views/MyOrdersView.js';
 import { WishlistView } from './views/WishlistView.js';
 import { AboutUsView } from './views/AboutUsView.js';
 import { ContactUsView } from './views/ContactUsView.js';
-import { ProductDTO, CategoryDTO, FilterGroupDTO } from '@anuvarnika/shared';
+import { HampersView } from './views/HampersView.js';
+import { HamperDetailView } from './views/HamperDetailView.js';
+import { CustomizeHamperView } from './views/CustomizeHamperView.js';
+import { ProductDTO, CategoryDTO, FilterGroupDTO, HamperDTO, HamperCollection } from '@anuvarnika/shared';
 
 const AdminDashboardView = React.lazy(() => import('./views/AdminDashboardView.js').then((module) => ({ default: module.AdminDashboardView })));
 
-export type AppView = 'home' | 'shop' | 'product-detail' | 'checkout' | 'tracking' | 'orders' | 'wishlist' | 'about' | 'contact' | 'admin' | 'admin-login';
-export interface RoutePayload { category?: string; search?: string; layoutMode?: 'grid' | 'row'; orderNumber?: string; deepLinkOrderId?: string; deepLinkAction?: string; redirect?: string }
+export type AppView = 'home' | 'shop' | 'product-detail' | 'hampers' | 'hamper-detail' | 'hamper-customize' | 'checkout' | 'tracking' | 'orders' | 'wishlist' | 'about' | 'contact' | 'admin' | 'admin-login';
+export interface RoutePayload { category?: string; search?: string; newArrivals?: boolean; collection?: HamperCollection | 'all'; hamperId?: string; layoutMode?: 'grid' | 'row'; orderNumber?: string; deepLinkOrderId?: string; deepLinkAction?: string; redirect?: string }
 export interface RoutesProps {
-  currentView: AppView; payload: RoutePayload; product: ProductDTO | null; products: ProductDTO[];
+  currentView: AppView; payload: RoutePayload; product: ProductDTO | null; hamper: HamperDTO | null; products: ProductDTO[];
   categories: CategoryDTO[]; filterGroups: FilterGroupDTO[]; visitorCount: number | null;
   userRole?: string; isAuthLoading: boolean; navigate: (view: string, payload?: any) => void;
-  selectProduct: (product: ProductDTO) => void; login: (callback: () => void) => void; reloadCatalog: () => void;
+  selectProduct: (product: ProductDTO) => void; selectHamper: (hamper: HamperDTO) => void; login: (callback: () => void) => void; reloadCatalog: () => void;
 }
 
 /** Central view map for the History API router. URL parsing and URL generation live beside App state. */
-export const Routes: React.FC<RoutesProps> = ({ currentView, payload, product, products, categories, filterGroups, visitorCount, userRole, isAuthLoading, navigate, selectProduct, login, reloadCatalog }) => {
+export const Routes: React.FC<RoutesProps> = ({ currentView, payload, product, hamper, products, categories, filterGroups, visitorCount, userRole, isAuthLoading, navigate, selectProduct, selectHamper, login, reloadCatalog }) => {
   switch (currentView) {
     case 'home': return <HomeView categories={categories} products={products} visitorCount={visitorCount} onSelectProduct={selectProduct} onNavigate={navigate} />;
     case 'shop': return <ShopView products={products} categories={categories} filterGroups={filterGroups} initialCategory={payload.category} initialSearch={payload.search} initialLayoutMode={payload.layoutMode || 'grid'} onSelectProduct={selectProduct} />;
     case 'product-detail': return product ? <ProductDetailView product={product} onBack={() => navigate('shop')} onProceedToCheckout={() => navigate('checkout')} /> : <div className="max-w-7xl mx-auto px-4 py-20 text-center text-ink-muted" role="status">Loading saree details…</div>;
+    case 'hampers': return <HampersView initialCollection={payload.collection || 'all'} onSelectHamper={selectHamper} onNavigateCollection={(col) => navigate('hampers', { collection: col })} onCustomize={() => navigate('hamper-customize')} />;
+    case 'hamper-detail': return hamper ? <HamperDetailView hamper={hamper} onBack={() => navigate('hampers')} onProceedToCheckout={() => navigate('checkout')} /> : <div className="max-w-7xl mx-auto px-4 py-20 text-center text-ink-muted" role="status">Loading gift hamper details…</div>;
+    case 'hamper-customize': return <CustomizeHamperView onBack={() => navigate('hampers')} />;
     case 'checkout': return <CheckoutView onOrderCompleted={(orderNumber) => navigate('tracking', { orderNumber })} onBackToShop={() => navigate('shop')} />;
     case 'tracking': return <OrderTrackingView orderNumber={payload.orderNumber || ''} onBack={() => navigate('orders')} />;
     case 'orders': return <MyOrdersView onTrackOrder={(orderNumber) => navigate('tracking', { orderNumber })} onExplore={() => navigate('shop')} />;

@@ -543,3 +543,97 @@ export const filterOptions = sqliteTable(
     groupIdx: index('filter_options_group_idx').on(table.groupId),
   })
 );
+
+// --- ANUVARNIKA GIFT HAMPERS ---
+export const hampers = sqliteTable(
+  'hampers',
+  {
+    id: text('id').primaryKey(),
+    title: text('title').notNull(),
+    slug: text('slug').notNull().unique(),
+    collection: text('collection', { enum: ['classic', 'royal', 'customized'] }).notNull().default('classic'),
+    subtitle: text('subtitle'),
+    description: text('description').notNull(),
+    contentsJson: text('contents_json').notNull().default('[]'),
+    occasionsJson: text('occasions_json').notNull().default('[]'),
+    bangleSizesJson: text('bangle_sizes_json').notNull().default('["2.2","2.4","2.6","2.8"]'),
+    packagingDetails: text('packaging_details'),
+    dispatchDays: text('dispatch_days').notNull().default('3–5 business days'),
+    basePricePaise: integer('base_price_paise').notNull(),
+    mrpPaise: integer('mrp_paise').notNull(),
+    costPricePaise: integer('cost_price_paise').notNull().default(0),
+    deliveryCostPaise: integer('delivery_cost_paise').notNull().default(0),
+    otherChargesPaise: integer('other_charges_paise').notNull().default(0),
+    stockQty: integer('stock_qty').notNull().default(5),
+    reservedStock: integer('reserved_stock').notNull().default(0),
+    variantsJson: text('variants_json').notNull().default('[]'),
+    imagesJson: text('images_json').notNull().default('[]'),
+    isFeatured: integer('is_featured', { mode: 'boolean' }).notNull().default(true),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+    displayOrder: integer('display_order').notNull().default(0),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (table) => ({
+    slugIdx: uniqueIndex('hampers_slug_idx').on(table.slug),
+    collectionIdx: index('hampers_collection_idx').on(table.collection),
+  })
+);
+
+export const orderHamperItems = sqliteTable(
+  'order_hamper_items',
+  {
+    id: text('id').primaryKey(),
+    orderId: text('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+    hamperId: text('hamper_id').notNull().references(() => hampers.id),
+    title: text('title').notNull(),
+    collection: text('collection').notNull(),
+    variantId: text('variant_id').notNull(),
+    variantName: text('variant_name').notNull(),
+    bangleSize: text('bangle_size'),
+    giftMessage: text('gift_message'),
+    sku: text('sku').notNull(),
+    pricePaise: integer('price_paise').notNull(),
+    costPricePaise: integer('cost_price_paise').notNull().default(0),
+    deliveryCostPaise: integer('delivery_cost_paise').notNull().default(0),
+    otherChargesPaise: integer('other_charges_paise').notNull().default(0),
+    quantity: integer('quantity').notNull(),
+    totalPaise: integer('total_paise').notNull(),
+    imageUrl: text('image_url').notNull(),
+  },
+  (table) => ({
+    orderIdx: index('order_hamper_items_order_idx').on(table.orderId),
+  })
+);
+
+export const customHamperRequests = sqliteTable(
+  'custom_hamper_requests',
+  {
+    id: text('id').primaryKey(),
+    requestNumber: text('request_number').notNull().unique(),
+    userId: text('user_id'),
+    customerName: text('customer_name').notNull(),
+    customerPhone: text('customer_phone').notNull(),
+    customerEmail: text('customer_email').notNull(),
+    sareeType: text('saree_type').notNull(),
+    sareeColor: text('saree_color').notNull(),
+    sareeDesign: text('saree_design'),
+    banglesSelection: text('bangles_selection').notNull(),
+    bangleSize: text('bangle_size').notNull(),
+    earringsSelection: text('earrings_selection').notNull(),
+    accessoriesJson: text('accessories_json').notNull().default('[]'),
+    occasion: text('occasion').notNull(),
+    packaging: text('packaging').notNull(),
+    giftMessage: text('gift_message'),
+    preferredDeliveryDate: text('preferred_delivery_date'),
+    quotedPricePaise: integer('quoted_price_paise'),
+    adminNotes: text('admin_notes'),
+    status: text('status', { enum: ['new', 'quoted', 'confirmed', 'cancelled'] }).notNull().default('new'),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (table) => ({
+    reqNumIdx: uniqueIndex('custom_hamper_req_num_idx').on(table.requestNumber),
+    statusIdx: index('custom_hamper_status_idx').on(table.status),
+  })
+);

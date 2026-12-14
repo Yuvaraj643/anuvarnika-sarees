@@ -3,8 +3,9 @@ import { HeroBanner } from '../components/HeroBanner.js';
 import { ProductCard } from '../components/ProductCard.js';
 import { AnimatedVisitorCounter } from '../components/AnimatedVisitorCounter.js';
 import { ProductDTO, CategoryDTO } from '@anuvarnika/shared';
-import { ArrowRight, Sparkles, Star, Instagram, ExternalLink, Copy, Check, ShieldCheck, Clock, Truck, Heart } from 'lucide-react';
+import { ArrowRight, Sparkles, Star, Instagram, ExternalLink, Copy, Check, ShieldCheck, Clock, Truck, Heart, Gift } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { SmartImage } from '../components/SmartImage.js';
 
 interface HomeViewProps {
   categories?: CategoryDTO[];
@@ -59,6 +60,110 @@ export const HomeView: React.FC<HomeViewProps> = ({
         >
           <AnimatedVisitorCounter initialCount={visitorCount} variant="prominent-banner" />
         </motion.div>
+      </section>
+
+      {/* 2b. Introducing Gift Hampers Banner & Three Collections */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="rounded-3xl bg-gradient-to-br from-[#FBF5F0] via-surface to-[#F4E6DC] border border-accent/35 p-6 sm:p-10 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-3 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-widest">
+              <Gift className="w-3.5 h-3.5 text-accent" />
+              <span>Introducing Gift Hampers</span>
+            </div>
+            <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-primary">
+              Beautiful Gifts. Timeless Memories.
+            </h2>
+            <p className="text-sm sm:text-base text-ink-muted font-light leading-relaxed">
+              Thoughtfully curated sarees, matching accessories and elegant packaging for every special occasion.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <span className="px-4 py-2 rounded-full bg-surface border border-accent/40 text-xs font-bold text-primary shadow-xs">
+                Starting from ₹2,000
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigate('hampers', { collection: 'all' })}
+                className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-canvas px-6 py-2.5 rounded-full text-xs font-semibold shadow transition active:scale-95"
+              >
+                <span>Explore Gift Hampers</span>
+                <ArrowRight className="w-4 h-4 text-accent" />
+              </button>
+            </div>
+          </div>
+          <div className="text-xs text-ink-muted bg-surface/80 border border-accent/25 rounded-2xl p-4 lg:w-72 shrink-0 space-y-1">
+            <span className="text-[10px] uppercase font-bold tracking-widest text-accent block">
+              Traditional Gifting
+            </span>
+            <p className="font-serif text-base font-semibold text-primary">
+              AnuVarnika – Celebrate Traditions, Gift Emotions.
+            </p>
+            <p className="text-[11px]">
+              Ready-to-gift Classic &amp; Royal boxes or bespoke custom hampers.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[
+            {
+              title: 'Classic',
+              price: '₹2,000 onwards',
+              desc: 'Saree, bangles, earrings, standard gift box and thank-you card.',
+              cta: 'Shop Classic',
+              image:
+                'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80',
+              onClick: () => onNavigate('hampers', { collection: 'classic' }),
+            },
+            {
+              title: 'Royal',
+              price: '₹2,999 onwards',
+              desc: 'Premium saree, designer earrings, bangles, extra accessories, greeting card and luxury box.',
+              cta: 'Shop Royal',
+              image:
+                'https://images.unsplash.com/photo-1583391733956-6c78276477e2?auto=format&fit=crop&w=800&q=80',
+              onClick: () => onNavigate('hampers', { collection: 'royal' }),
+            },
+            {
+              title: 'Customized',
+              price: 'Price on request',
+              desc: 'Choose saree, accessories, occasion, message and packaging.',
+              cta: 'Customize Now',
+              image:
+                'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=800&q=80',
+              onClick: () => onNavigate('hamper-customize'),
+            },
+          ].map((card) => (
+            <motion.div
+              key={card.title}
+              whileHover={{ y: -4 }}
+              onClick={card.onClick}
+              className="cursor-pointer rounded-2xl overflow-hidden bg-surface border border-accent/30 hover:border-primary/60 shadow-xs hover:shadow-lg transition-all flex flex-col justify-between"
+            >
+              <div>
+                <div className="relative aspect-[16/10] bg-canvas">
+                  <SmartImage
+                    src={card.image}
+                    alt={`${card.title} Gift Hamper`}
+                    className="w-full h-full object-cover object-top"
+                  />
+                  <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-surface/95 text-primary text-xs font-bold shadow-xs border border-accent/30">
+                    {card.price}
+                  </span>
+                </div>
+                <div className="p-5 space-y-1.5">
+                  <h3 className="font-serif text-xl font-semibold text-primary">{card.title}</h3>
+                  <p className="text-xs text-ink-muted font-light leading-relaxed">{card.desc}</p>
+                </div>
+              </div>
+              <div className="px-5 pb-5">
+                <span className="w-full py-2.5 px-4 rounded-xl bg-primary text-canvas text-xs font-semibold flex items-center justify-center gap-2 shadow-xs">
+                  <span>{card.cta}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-accent" />
+                </span>
+              </div>
+            </motion.div>
+          ))}
+        </div>
       </section>
 
       {/* 3. Luxury Shopping Experience Strip */}

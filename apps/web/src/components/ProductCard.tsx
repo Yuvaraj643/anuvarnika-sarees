@@ -4,6 +4,7 @@ import { useCartStore } from '../store/useCartStore.js';
 import { useWishlistStore } from '../store/useWishlistStore.js';
 import { ShoppingBag, Eye, Check, Heart } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { SmartImage } from './SmartImage.js';
 
 interface ProductCardProps {
   product: ProductDTO;
@@ -72,11 +73,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       >
         {/* Left Thumbnail */}
         <div className="relative w-28 sm:w-40 aspect-[3/4] rounded-xl overflow-hidden bg-canvas shrink-0 silk-shimmer-wrapper">
-          <img
+          <SmartImage
             src={currentDisplayImage}
             alt={product.title}
             className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
-            loading="lazy"
           />
           {!isAvailable && (
             <div className="absolute inset-0 bg-black/45 flex items-center justify-center p-2">
@@ -228,11 +228,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     >
       {/* Image Container */}
       <div className="relative aspect-[3/4] overflow-hidden bg-canvas silk-shimmer-wrapper">
-        <img
+        <SmartImage
           src={currentDisplayImage}
           alt={product.title}
           className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-108"
-          loading="lazy"
         />
 
         {/* Badges Overlay */}

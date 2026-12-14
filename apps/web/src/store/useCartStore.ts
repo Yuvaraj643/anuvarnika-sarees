@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { ProductVariantDTO, ProductDTO } from '@anuvarnika/shared';
+import { ProductVariantDTO, ProductDTO, HamperDTO, HamperVariantDTO } from '@anuvarnika/shared';
 import { api } from '../lib/api.js';
 
 export interface ShippingConfig {
@@ -12,6 +12,11 @@ export interface ShippingConfig {
 export interface CartItem {
   variantId: string;
   productId: string;
+  itemType?: 'saree' | 'hamper';
+  hamperId?: string;
+  bangleSize?: string;
+  giftMessage?: string;
+  dispatchDays?: string;
   title: string;
   colorName: string;
   colorHex: string;
@@ -33,6 +38,13 @@ interface CartState {
   openDrawer: () => void;
   closeDrawer: () => void;
   addItem: (product: ProductDTO, variant: ProductVariantDTO, quantity?: number) => void;
+  addHamperItem: (
+    hamper: HamperDTO,
+    variant: HamperVariantDTO,
+    bangleSize?: string,
+    giftMessage?: string,
+    quantity?: number
+  ) => void;
   updateQuantity: (variantId: string, quantity: number) => void;
   removeItem: (variantId: string) => void;
   setCoupon: (code: string | null, discountPaise: number) => void;
@@ -105,6 +117,49 @@ export const useCartStore = create<CartState>()(
                 quantity: Math.min(quantity, variant.availableStock),
                 imageUrl: primaryImg?.imageUrl || '',
                 availableStock: variant.availableStock,
+              },
+            ],
+            isDrawerOpen: true,
+          });
+        }
+      },
+
+      addHamperItem: (hamper, variant, bangleSize, giftMessage, quantity = 1) => {
+        const cartKey = `${variant.id}__${bangleSize || 'std'}`;
+        const existing = get().items.find((i) => i.variantId === cartKey);
+        const maxStock = Math.min(hamper.availableStock, variant.stockQty || hamper.availableStock);
+
+        if (existing) {
+          const newQty = Math.min(existing.quantity + quantity, maxStock);
+          set({
+            items: get().items.map((i) =>
+              i.variantId === cartKey
+                ? { ...i, quantity: newQty, giftMessage: giftMessage ?? i.giftMessage }
+                : i
+            ),
+            isDrawerOpen: true,
+          });
+        } else {
+          set({
+            items: [
+              ...get().items,
+              {
+                variantId: cartKey,
+                productId: hamper.id,
+                itemType: 'hamper',
+                hamperId: hamper.id,
+                bangleSize: bangleSize || undefined,
+                giftMessage: giftMessage?.trim() || undefined,
+                dispatchDays: hamper.dispatchDays,
+                title: hamper.title,
+                colorName: `${variant.colorName}${bangleSize ? ` • Bangle ${bangleSize}` : ''}`,
+                colorHex: variant.colorHex,
+                sku: variant.sku,
+                pricePaise: variant.pricePaise,
+                mrpPaise: hamper.mrpPaise,
+                quantity: Math.min(quantity, Math.max(1, maxStock)),
+                imageUrl: hamper.images?.[0]?.imageUrl || '',
+                availableStock: Math.max(1, maxStock),
               },
             ],
             isDrawerOpen: true,

@@ -17,7 +17,7 @@ import { useThemeStore } from './store/useThemeStore.js';
 import { useAuthStore } from './store/useAuthStore.js';
 import { useCartStore } from './store/useCartStore.js';
 import { api } from './lib/api.js';
-import { ProductDTO, CategoryDTO, FilterGroupDTO } from '@anuvarnika/shared';
+import { ProductDTO, CategoryDTO, FilterGroupDTO, HamperDTO } from '@anuvarnika/shared';
 
 export const App: React.FC = () => {
   const { initTheme } = useThemeStore();
@@ -27,6 +27,7 @@ export const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<AppView>('home');
   const [viewPayload, setViewPayload] = useState<RoutePayload>({});
   const [selectedProduct, setSelectedProduct] = useState<ProductDTO | null>(null);
+  const [selectedHamper, setSelectedHamper] = useState<HamperDTO | null>(null);
   const [visitorCount, setVisitorCount] = useState<number | null>(null);
 
   const [products, setProducts] = useState<ProductDTO[]>([]);
@@ -112,11 +113,48 @@ export const App: React.FC = () => {
       return;
     }
 
+    if (pathname === '/hampers' || pathname === '/hampers/') {
+      setCurrentView('hampers');
+      setViewPayload({ collection: 'all' });
+      return;
+    }
+
+    if (pathname === '/hampers/classic') {
+      setCurrentView('hampers');
+      setViewPayload({ collection: 'classic' });
+      return;
+    }
+
+    if (pathname === '/hampers/royal') {
+      setCurrentView('hampers');
+      setViewPayload({ collection: 'royal' });
+      return;
+    }
+
+    if (pathname === '/hampers/customize') {
+      setCurrentView('hamper-customize');
+      setViewPayload({});
+      return;
+    }
+
+    const hamperMatch = pathname.match(/^\/hampers\/([^/]+)\/?$/);
+    if (hamperMatch) {
+      const idOrSlug = decodeURIComponent(hamperMatch[1]);
+      api
+        .getHamperByIdOrSlug(idOrSlug)
+        .then((res) => setSelectedHamper(res.hamper))
+        .catch(() => {});
+      setCurrentView('hamper-detail');
+      setViewPayload({ hamperId: idOrSlug });
+      return;
+    }
+
     if (pathname === '/sarees') {
       setCurrentView('shop');
       setViewPayload({
         category: params.get('category') || undefined,
         search: params.get('search') || undefined,
+        newArrivals: params.get('newArrivals') === 'true',
       });
       return;
     }
@@ -188,8 +226,15 @@ export const App: React.FC = () => {
       const qs = new URLSearchParams();
       if (p.category) qs.set('category', p.category);
       if (p.search) qs.set('search', p.search);
+      if (p.newArrivals) qs.set('newArrivals', 'true');
       const qStr = qs.toString();
       targetPath = qStr ? `/sarees?${qStr}` : '/sarees';
+    } else if (view === 'hampers') {
+      if (p.collection === 'classic') targetPath = '/hampers/classic';
+      else if (p.collection === 'royal') targetPath = '/hampers/royal';
+      else targetPath = '/hampers';
+    } else if (view === 'hamper-customize') {
+      targetPath = '/hampers/customize';
     } else if (view === 'wishlist') targetPath = '/wishlist';
     else if (view === 'checkout') targetPath = '/checkout';
     else if (view === 'orders') targetPath = '/orders';
@@ -216,6 +261,16 @@ export const App: React.FC = () => {
     setCurrentView('product-detail');
   };
 
+  const handleSelectHamper = (hamper: HamperDTO) => {
+    setSelectedHamper(hamper);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const targetPath = `/hampers/${encodeURIComponent(hamper.slug)}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    setCurrentView('hamper-detail');
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink-primary transition-colors">
       {/* Top Announcement Bar */}
@@ -239,7 +294,7 @@ export const App: React.FC = () => {
             exit={{ opacity: 0, y: -10, scale: 0.995 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
           >
-            <Routes currentView={currentView} payload={viewPayload} product={selectedProduct} products={products} categories={categories} filterGroups={filterGroups} visitorCount={visitorCount} userRole={user?.role} isAuthLoading={isAuthLoading} navigate={handleNavigate} selectProduct={handleSelectProduct} login={openLoginModal} reloadCatalog={loadCatalog} />
+            <Routes currentView={currentView} payload={viewPayload} product={selectedProduct} hamper={selectedHamper} products={products} categories={categories} filterGroups={filterGroups} visitorCount={visitorCount} userRole={user?.role} isAuthLoading={isAuthLoading} navigate={handleNavigate} selectProduct={handleSelectProduct} selectHamper={handleSelectHamper} login={openLoginModal} reloadCatalog={loadCatalog} />
           </motion.div>
         </AnimatePresence>
       </main>

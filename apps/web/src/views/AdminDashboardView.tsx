@@ -39,6 +39,7 @@ import {
   IndianRupee,
   ChevronDown,
   ChevronUp,
+  Gift,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import {
@@ -48,6 +49,8 @@ import {
   FilterGroupDTO,
   AdminUserSummaryDTO,
   EmailAlertsConfig,
+  HamperDTO,
+  CustomHamperRequestDTO,
   formatRupees,
 } from '@anuvarnika/shared';
 import { api, resolveAssetUrl } from '../lib/api.js';
@@ -67,6 +70,7 @@ type AdminTab =
   | 'shipments'
   | 'catalog'
   | 'saree-editor'
+  | 'hampers'
   | 'filters'
   | 'users'
   | 'coupons'
@@ -160,6 +164,27 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('all');
   const [orderSearchQuery, setOrderSearchQuery] = useState('');
+  const [adminHampers, setAdminHampers] = useState<HamperDTO[]>([]);
+  const [customRequests, setCustomRequests] = useState<CustomHamperRequestDTO[]>([]);
+  const [isHamperFormOpen, setIsHamperFormOpen] = useState(false);
+  const [hamperForm, setHamperForm] = useState({
+    id: '',
+    title: '',
+    collection: 'classic' as 'classic' | 'royal' | 'customized',
+    subtitle: '',
+    description: '',
+    contentsText: 'Handpicked Silk Saree\nMatching Bangles\nFestive Earrings\nSignature Gift Box\nThank-You Card',
+    occasionsText: 'Birthday, Wedding, Anniversary, Festival, Just Because',
+    packagingDetails: 'Ivory & antique-gold signature gift box',
+    dispatchDays: '3–5 business days',
+    basePriceInr: 2000,
+    mrpInr: 2499,
+    costPriceInr: 1250,
+    deliveryCostInr: 120,
+    otherChargesInr: 80,
+    stockQty: 5,
+    imageUrl: '',
+  });
   const [isLoading, setIsLoading] = useState(true);
   const analyticsRef = useRef<AnalyticsSummaryDTO | null>(null);
 
@@ -219,6 +244,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         reviewsData,
         filtersData,
         usersData,
+        hampersData,
+        customReqData,
       ] = await Promise.all([
         api.getAdminAnalytics(),
         api.getAdminTrafficAnalytics().catch(() => null),
@@ -229,6 +256,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         api.getAdminReviews().catch(() => ({ reviews: [] })),
         api.getAdminFilters().catch(() => ({ filters: [] as FilterGroupDTO[] })),
         api.getAdminUsers().catch(() => ({ users: [] as AdminUserSummaryDTO[] })),
+        api.getAdminHampers().catch(() => ({ hampers: [] as HamperDTO[] })),
+        api.getAdminCustomRequests().catch(() => ({ requests: [] as CustomHamperRequestDTO[] })),
       ]);
 
       setAnalytics(analyticsData.analytics);
@@ -253,6 +282,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       setReviews(reviewsData.reviews || []);
       setFilterGroups(filtersData.filters || []);
       setAdminUsers(usersData.users || []);
+      setAdminHampers(hampersData.hampers || []);
+      setCustomRequests(customReqData.requests || []);
     } catch (err) {
       console.error('Failed to load admin data:', err);
     } finally {
@@ -724,6 +755,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     { id: 'shipments', label: 'Delhivery & Orders', icon: <Truck className="w-4 h-4" /> },
     { id: 'catalog', label: 'Saree Catalog', icon: <Package className="w-4 h-4" /> },
     { id: 'saree-editor', label: sareeForm.id ? 'Edit Saree' : 'Add New Saree', icon: <Plus className="w-4 h-4" /> },
+    {
+      id: 'hampers',
+      label: 'Gift Hampers',
+      icon: <Gift className="w-4 h-4" />,
+      badge: customRequests.filter((r) => r.status === 'new').length || undefined,
+    },
     { id: 'filters', label: 'Filters CMS', icon: <SlidersHorizontal className="w-4 h-4" /> },
     { id: 'users', label: 'Users & Orders', icon: <Users className="w-4 h-4" />, badge: adminUsers.length || undefined },
     { id: 'coupons', label: 'Coupons & Offers', icon: <Tag className="w-4 h-4" /> },
@@ -2393,6 +2430,419 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 </button>
               </div>
             </form>
+          )}
+
+          {/* TAB 4b2: GIFT HAMPERS & CUSTOM REQUESTS */}
+          {activeTab === 'hampers' && (
+            <div className="space-y-8">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-primary">
+                    Gift Hampers &amp; Custom Requests
+                  </h2>
+                  <p className="text-sm text-ink-muted">
+                    Manage Classic &amp; Royal gift hampers, contents, stock, costs, and bespoke customer requests.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHamperForm({
+                      id: '',
+                      title: '',
+                      collection: 'classic',
+                      subtitle: '',
+                      description: '',
+                      contentsText:
+                        'Handpicked Silk Saree\nMatching Bangles\nFestive Earrings\nSignature Gift Box\nThank-You Card',
+                      occasionsText: 'Birthday, Wedding, Anniversary, Festival, Just Because',
+                      packagingDetails: 'Ivory & antique-gold signature gift box',
+                      dispatchDays: '3–5 business days',
+                      basePriceInr: 2000,
+                      mrpInr: 2499,
+                      costPriceInr: 1250,
+                      deliveryCostInr: 120,
+                      otherChargesInr: 80,
+                      stockQty: 5,
+                      imageUrl: '',
+                    });
+                    setIsHamperFormOpen(true);
+                  }}
+                  className="inline-flex items-center justify-center gap-2 bg-primary text-canvas px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-primary-hover shadow"
+                >
+                  <Plus className="w-4 h-4 text-accent" />
+                  <span>Add Gift Hamper</span>
+                </button>
+              </div>
+
+              {/* Add / Edit Hamper Inline Form */}
+              {isHamperFormOpen && (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    try {
+                      const slug =
+                        hamperForm.title
+                          .toLowerCase()
+                          .replace(/[^a-z0-9]+/g, '-')
+                          .replace(/(^-|-$)/g, '') +
+                        '-' +
+                        Math.floor(100 + Math.random() * 900);
+                      const payload = {
+                        title: hamperForm.title.trim(),
+                        slug,
+                        collection: hamperForm.collection,
+                        subtitle: hamperForm.subtitle.trim() || null,
+                        description: hamperForm.description.trim() || hamperForm.subtitle.trim() || 'Curated AnuVarnika Gift Hamper',
+                        contents: hamperForm.contentsText
+                          .split('\n')
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                        occasions: hamperForm.occasionsText
+                          .split(',')
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                        packagingDetails: hamperForm.packagingDetails.trim() || null,
+                        dispatchDays: hamperForm.dispatchDays.trim() || '3–5 business days',
+                        basePricePaise: Math.max(100, Math.round(hamperForm.basePriceInr * 100)),
+                        mrpPaise: Math.max(100, Math.round(hamperForm.mrpInr * 100)),
+                        costPricePaise: Math.max(0, Math.round(hamperForm.costPriceInr * 100)),
+                        deliveryCostPaise: Math.max(0, Math.round(hamperForm.deliveryCostInr * 100)),
+                        otherChargesPaise: Math.max(0, Math.round(hamperForm.otherChargesInr * 100)),
+                        stockQty: Math.max(0, Number(hamperForm.stockQty) || 0),
+                        variants: [
+                          {
+                            colorName: 'Signature Shade',
+                            colorHex: '#7A231E',
+                            sku: `HMP-${Math.floor(1000 + Math.random() * 9000)}`,
+                            pricePaise: Math.max(100, Math.round(hamperForm.basePriceInr * 100)),
+                            stockQty: Math.max(0, Number(hamperForm.stockQty) || 0),
+                          },
+                        ],
+                        images: hamperForm.imageUrl.trim()
+                          ? [
+                              {
+                                imageUrl: hamperForm.imageUrl.trim(),
+                                label: 'Full Hamper',
+                                displayOrder: 0,
+                              },
+                            ]
+                          : [],
+                      };
+                      if (hamperForm.id) {
+                        await api.updateAdminHamper(hamperForm.id, payload);
+                      } else {
+                        await api.createAdminHamper(payload);
+                      }
+                      setIsHamperFormOpen(false);
+                      await loadData();
+                    } catch (err: any) {
+                      alert(err.message || 'Failed to save hamper');
+                    }
+                  }}
+                  className="bg-surface p-5 sm:p-6 rounded-2xl border border-accent/30 shadow-sm space-y-4 text-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-serif text-xl font-semibold text-primary">
+                      {hamperForm.id ? 'Edit Gift Hamper' : 'New Gift Hamper'}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setIsHamperFormOpen(false)}
+                      className="text-ink-muted hover:text-primary font-semibold"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1">Hamper Title *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. AnuVarnika Classic Hamper"
+                        value={hamperForm.title}
+                        onChange={(e) => setHamperForm({ ...hamperForm, title: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl bg-canvas border border-accent/30"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Collection *</label>
+                      <select
+                        value={hamperForm.collection}
+                        onChange={(e) =>
+                          setHamperForm({ ...hamperForm, collection: e.target.value as any })
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-canvas border border-accent/30"
+                      >
+                        <option value="classic">Classic (₹2,000+)</option>
+                        <option value="royal">Royal (₹2,999+)</option>
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold mb-1">Photo URL or Upload</label>
+                      <div className="flex gap-2">
+                        <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-canvas cursor-pointer shrink-0 font-semibold">
+                          <Upload className="w-3.5 h-3.5 text-accent" />
+                          <span>Upload</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              try {
+                                const res = await api.uploadFile(file);
+                                setHamperForm((prev) => ({ ...prev, imageUrl: res.url }));
+                              } catch (err: any) {
+                                alert(err.message || 'Upload failed');
+                              }
+                            }}
+                          />
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="https://..."
+                          value={hamperForm.imageUrl}
+                          onChange={(e) => setHamperForm({ ...hamperForm, imageUrl: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl bg-canvas border border-accent/30"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Base Price (₹) *</label>
+                      <input
+                        type="number"
+                        required
+                        min={100}
+                        value={hamperForm.basePriceInr}
+                        onChange={(e) =>
+                          setHamperForm({ ...hamperForm, basePriceInr: Number(e.target.value) })
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-canvas border border-accent/30"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">MRP (₹) *</label>
+                      <input
+                        type="number"
+                        required
+                        min={100}
+                        value={hamperForm.mrpInr}
+                        onChange={(e) =>
+                          setHamperForm({ ...hamperForm, mrpInr: Number(e.target.value) })
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-canvas border border-accent/30"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Stock Qty *</label>
+                      <input
+                        type="number"
+                        required
+                        min={0}
+                        value={hamperForm.stockQty}
+                        onChange={(e) =>
+                          setHamperForm({ ...hamperForm, stockQty: Number(e.target.value) })
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-canvas border border-accent/30"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Dispatch Estimate</label>
+                      <input
+                        type="text"
+                        value={hamperForm.dispatchDays}
+                        onChange={(e) =>
+                          setHamperForm({ ...hamperForm, dispatchDays: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-canvas border border-accent/30"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold mb-1">Description *</label>
+                      <textarea
+                        rows={2}
+                        required
+                        minLength={10}
+                        value={hamperForm.description}
+                        onChange={(e) =>
+                          setHamperForm({ ...hamperForm, description: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-canvas border border-accent/30"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Contents (1 per line)</label>
+                      <textarea
+                        rows={3}
+                        value={hamperForm.contentsText}
+                        onChange={(e) =>
+                          setHamperForm({ ...hamperForm, contentsText: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-canvas border border-accent/30"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Occasions (comma-separated)</label>
+                      <input
+                        type="text"
+                        value={hamperForm.occasionsText}
+                        onChange={(e) =>
+                          setHamperForm({ ...hamperForm, occasionsText: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-canvas border border-accent/30 mb-2"
+                      />
+                      <label className="block font-semibold mb-1">Packaging Details</label>
+                      <input
+                        type="text"
+                        value={hamperForm.packagingDetails}
+                        onChange={(e) =>
+                          setHamperForm({ ...hamperForm, packagingDetails: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-canvas border border-accent/30"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="submit"
+                    className="bg-primary text-canvas px-6 py-2.5 rounded-xl font-semibold hover:bg-primary-hover shadow"
+                  >
+                    {hamperForm.id ? 'Update Gift Hamper' : 'Publish Gift Hamper'}
+                  </button>
+                </form>
+              )}
+
+              {/* Hampers List */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {adminHampers.map((h) => (
+                  <div
+                    key={h.id}
+                    className="p-4 rounded-2xl bg-surface border border-accent/25 shadow-xs flex gap-4 items-start"
+                  >
+                    {h.images?.[0]?.imageUrl && (
+                      <img
+                        src={resolveAssetUrl(h.images[0].imageUrl)}
+                        alt={h.title}
+                        className="w-20 h-24 object-cover rounded-xl border border-accent/20 shrink-0"
+                      />
+                    )}
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase">
+                          {h.collection}
+                        </span>
+                        <span className="text-xs font-semibold text-emerald-700">
+                          {h.availableStock} in stock
+                        </span>
+                      </div>
+                      <h3 className="font-serif text-lg font-semibold text-primary truncate">
+                        {h.title}
+                      </h3>
+                      <p className="text-xs font-bold text-ink-primary">
+                        {formatRupees(h.basePricePaise)} • {h.contents.length} items
+                      </p>
+                      <div className="flex gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHamperForm({
+                              id: h.id,
+                              title: h.title,
+                              collection: h.collection,
+                              subtitle: h.subtitle || '',
+                              description: h.description,
+                              contentsText: h.contents.join('\n'),
+                              occasionsText: h.occasions.join(', '),
+                              packagingDetails: h.packagingDetails || '',
+                              dispatchDays: h.dispatchDays,
+                              basePriceInr: Math.round(h.basePricePaise / 100),
+                              mrpInr: Math.round(h.mrpPaise / 100),
+                              costPriceInr: Math.round((h.costPricePaise ?? 0) / 100),
+                              deliveryCostInr: Math.round((h.deliveryCostPaise ?? 0) / 100),
+                              otherChargesInr: Math.round((h.otherChargesPaise ?? 0) / 100),
+                              stockQty: h.stockQty,
+                              imageUrl: h.images?.[0]?.imageUrl || '',
+                            });
+                            setIsHamperFormOpen(true);
+                          }}
+                          className="px-3 py-1 rounded-lg bg-canvas border border-accent/30 text-xs font-semibold"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!confirm(`Archive "${h.title}"?`)) return;
+                            await api.deleteAdminHamper(h.id);
+                            await loadData();
+                          }}
+                          className="px-3 py-1 rounded-lg text-red-700 hover:bg-red-50 text-xs font-semibold"
+                        >
+                          Archive
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Custom Hamper Requests Queue */}
+              <div className="space-y-3 pt-4 border-t border-accent/20">
+                <h3 className="font-serif text-xl font-semibold text-primary">
+                  Custom Hamper Quote Requests ({customRequests.length})
+                </h3>
+                {customRequests.length === 0 ? (
+                  <p className="text-xs text-ink-muted py-4">
+                    No custom hamper requests submitted yet.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {customRequests.map((req) => (
+                      <div
+                        key={req.id}
+                        className="p-4 rounded-2xl bg-surface border border-accent/25 shadow-xs space-y-2 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span className="font-mono font-bold text-primary">
+                              #{req.requestNumber}
+                            </span>
+                            <span className="ml-2 font-semibold text-ink-primary">
+                              {req.customerName} ({req.customerPhone})
+                            </span>
+                            <span className="ml-2 text-ink-muted">{req.customerEmail}</span>
+                          </div>
+                          <select
+                            value={req.status}
+                            onChange={async (e) => {
+                              await api.updateAdminCustomRequest(req.id, { status: e.target.value });
+                              await loadData();
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-canvas border border-accent/30 font-semibold"
+                          >
+                            <option value="new">New Request</option>
+                            <option value="quoted">Quoted</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="cancelled">Cancelled</option>
+                          </select>
+                        </div>
+                        <p className="text-ink-muted">
+                          <strong>Saree:</strong> {req.sareeType} ({req.sareeColor}) •{' '}
+                          <strong>Bangles:</strong> {req.banglesSelection} (Size {req.bangleSize}) •{' '}
+                          <strong>Earrings:</strong> {req.earringsSelection} •{' '}
+                          <strong>Occasion:</strong> {req.occasion} • <strong>Box:</strong> {req.packaging}
+                        </p>
+                        {req.giftMessage && (
+                          <p className="italic text-ink-primary">&ldquo;{req.giftMessage}&rdquo;</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           )}
 
           {/* TAB 4c: DYNAMIC FILTERS CMS */}

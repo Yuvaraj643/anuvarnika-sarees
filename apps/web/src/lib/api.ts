@@ -7,6 +7,8 @@ import {
   AnalyticsSummaryDTO,
   FilterGroupDTO,
   AdminUserSummaryDTO,
+  HamperDTO,
+  CustomHamperRequestDTO,
 } from '@anuvarnika/shared';
 
 const BASE_URL = ((import.meta as any).env?.VITE_API_URL || '').replace(/\/+$/, '');
@@ -45,6 +47,19 @@ function normalizeProductAssets<T extends { images?: any[]; variants?: any[] }>(
           imageUrl: v.imageUrl ? resolveAssetUrl(v.imageUrl) : v.imageUrl,
         }))
       : product.variants,
+  };
+}
+
+function normalizeHamperAssets(hamper: HamperDTO): HamperDTO {
+  if (!hamper) return hamper;
+  return {
+    ...hamper,
+    images: Array.isArray(hamper.images)
+      ? hamper.images.map((img) => ({
+          ...img,
+          imageUrl: resolveAssetUrl(img.imageUrl),
+        }))
+      : hamper.images,
   };
 }
 
@@ -422,6 +437,65 @@ export const api = {
 
   // Admin Registered Users & Orders
   getAdminUsers: () => fetchJson<{ users: AdminUserSummaryDTO[] }>('/api/admin/users'),
+
+  // Gift Hampers (Public & Admin)
+  getHampers: async (params?: { collection?: string; occasion?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.collection) qs.set('collection', params.collection);
+    if (params?.occasion) qs.set('occasion', params.occasion);
+    const q = qs.toString();
+    const res = await cachedFetchJson<{ hampers: HamperDTO[] }>(
+      `/api/hampers${q ? `?${q}` : ''}`,
+      60_000
+    );
+    return { hampers: res.hampers.map(normalizeHamperAssets) };
+  },
+  getHamperByIdOrSlug: async (idOrSlug: string) => {
+    const res = await cachedFetchJson<{ hamper: HamperDTO }>(`/api/hampers/${encodeURIComponent(idOrSlug)}`, 60_000);
+    return { hamper: normalizeHamperAssets(res.hamper) };
+  },
+  submitCustomHamperRequest: (payload: any) =>
+    fetchJson<{ success: boolean; requestId: string; requestNumber: string; message: string }>(
+      '/api/hampers/custom-requests',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
+  getAdminHampers: async () => {
+    const res = await fetchJson<{ hampers: HamperDTO[] }>('/api/admin/hampers');
+    return { hampers: res.hampers.map(normalizeHamperAssets) };
+  },
+  createAdminHamper: async (payload: any) => {
+    const res = await fetchJson<{ success: boolean; hamperId: string }>('/api/admin/hampers', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    invalidateApiCache('/api/hampers');
+    return res;
+  },
+  updateAdminHamper: async (id: string, payload: any) => {
+    const res = await fetchJson<{ success: boolean }>(`/api/admin/hampers/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    invalidateApiCache('/api/hampers');
+    return res;
+  },
+  deleteAdminHamper: async (id: string) => {
+    const res = await fetchJson<{ success: boolean }>(`/api/admin/hampers/${id}`, {
+      method: 'DELETE',
+    });
+    invalidateApiCache('/api/hampers');
+    return res;
+  },
+  getAdminCustomRequests: () =>
+    fetchJson<{ requests: CustomHamperRequestDTO[] }>('/api/admin/custom-requests'),
+  updateAdminCustomRequest: (id: string, payload: any) =>
+    fetchJson<{ success: boolean }>(`/api/admin/custom-requests/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
 
   // Visitor Counter
   recordVisit: (isUniqueToday: boolean) =>

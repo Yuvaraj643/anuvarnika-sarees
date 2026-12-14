@@ -10,6 +10,8 @@ import {
   LogOut,
   Sliders,
   MapPin,
+  ChevronDown,
+  Gift,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../store/useAuthStore.js';
@@ -37,6 +39,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const { wishlistIds } = useWishlistStore();
   const { toggleCustomizer } = useThemeStore();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isHamperDropdownOpen, setIsHamperDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -87,12 +90,95 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Center: Desktop Navigation Links */}
-          <nav aria-label="Primary" className="hidden md:flex items-center space-x-6 xl:space-x-8 font-medium text-sm text-ink-primary shrink-0">
+          <nav aria-label="Primary" className="hidden md:flex items-center space-x-5 lg:space-x-6 font-medium text-sm text-ink-primary shrink-0">
             {[
               { id: 'home', label: 'Home' },
               { id: 'shop', label: 'Sarees' },
+              { id: 'new-arrivals', label: 'New Arrivals' },
+            ].map((nav) => {
+              const active =
+                nav.id === 'new-arrivals'
+                  ? currentView === 'shop' && window.location.search.includes('newArrivals=true')
+                  : currentView === nav.id && !window.location.search.includes('newArrivals=true');
+              return (
+                <button
+                  key={nav.id}
+                  onClick={() =>
+                    nav.id === 'new-arrivals'
+                      ? onNavigate('shop', { newArrivals: true })
+                      : onNavigate(nav.id)
+                  }
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative py-1.5 whitespace-nowrap hover:text-primary transition ${
+                    active ? 'text-primary font-semibold' : ''
+                  }`}
+                >
+                  {nav.label}
+                  {active && (
+                    <motion.span
+                      layoutId="nav-active-underline"
+                      className="absolute inset-x-0 -bottom-0.5 h-0.5 bg-primary rounded-full"
+                    />
+                  )}
+                </button>
+              );
+            })}
+
+            {/* Gift Hampers Dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={() => setIsHamperDropdownOpen(true)}
+              onMouseLeave={() => setIsHamperDropdownOpen(false)}
+            >
+              <button
+                type="button"
+                onClick={() => onNavigate('hampers')}
+                className={`relative py-1.5 inline-flex items-center gap-1 whitespace-nowrap hover:text-primary transition ${
+                  currentView === 'hampers' || currentView === 'hamper-detail' || currentView === 'hamper-customize'
+                    ? 'text-primary font-semibold'
+                    : ''
+                }`}
+              >
+                <Gift className="w-3.5 h-3.5 text-accent" />
+                <span>Gift Hampers</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+              </button>
+
+              {isHamperDropdownOpen && (
+                <div className="absolute left-0 top-full pt-2 w-56 z-50">
+                  <div className="bg-surface rounded-2xl border border-accent/30 shadow-xl p-2 space-y-1">
+                    {[
+                      { label: 'All Hampers', view: 'hampers', payload: { collection: 'all' } },
+                      { label: 'Classic (₹2,000+)', view: 'hampers', payload: { collection: 'classic' } },
+                      { label: 'Royal (₹2,999+)', view: 'hampers', payload: { collection: 'royal' } },
+                      { label: 'Customized', view: 'hamper-customize', payload: {} },
+                    ].map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() => {
+                          setIsHamperDropdownOpen(false);
+                          onNavigate(item.view, item.payload);
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-ink-primary hover:bg-canvas hover:text-primary transition"
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                    <div className="px-3 py-1.5 border-t border-accent/15 text-[11px] text-ink-muted flex items-center justify-between">
+                      <span>Bulk &amp; Wedding Gifting</span>
+                      <span className="px-1.5 py-0.5 rounded bg-accent/15 text-accent text-[9px] font-bold uppercase">
+                        Soon
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {[
               { id: 'about', label: 'About Us' },
-              { id: 'contact', label: 'Contact Us' },
+              { id: 'contact', label: 'Contact' },
             ].map((nav) => {
               const active = currentView === nav.id;
               return (
@@ -256,13 +342,47 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <Search className="w-4 h-4 text-ink-muted absolute left-3 top-3 pointer-events-none" />
               </form>
 
-              <div className="grid grid-cols-2 gap-2 font-medium text-ink-primary">
+              <div className="space-y-2 pt-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-accent block">
+                  Gift Hampers
+                </span>
+                <div className="grid grid-cols-2 gap-2 font-medium text-ink-primary">
+                  {[
+                    { label: 'All Hampers', view: 'hampers', payload: { collection: 'all' } },
+                    { label: 'Classic (₹2,000+)', view: 'hampers', payload: { collection: 'classic' } },
+                    { label: 'Royal (₹2,999+)', view: 'hampers', payload: { collection: 'royal' } },
+                    { label: 'Customize Now', view: 'hamper-customize', payload: {} },
+                  ].map((item) => (
+                    <button
+                      key={item.label}
+                      onClick={() => {
+                        onNavigate(item.view, item.payload);
+                        setIsMobileMenuOpen(false);
+                      }}
+                      className="py-2 px-3 rounded-xl text-xs bg-canvas/70 border border-accent/25 hover:border-primary text-left font-semibold text-primary"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 font-medium text-ink-primary">
+                <button
+                  onClick={() => {
+                    onNavigate('shop', { newArrivals: true });
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="py-2.5 px-2 rounded-xl text-xs border bg-canvas/60 border-accent/20 hover:border-primary"
+                >
+                  New Arrivals
+                </button>
                 <button
                   onClick={() => {
                     onNavigate('about');
                     setIsMobileMenuOpen(false);
                   }}
-                  className={`py-2.5 px-3 rounded-xl text-sm border transition ${
+                  className={`py-2.5 px-2 rounded-xl text-xs border transition ${
                     currentView === 'about'
                       ? 'bg-primary text-canvas border-primary font-semibold'
                       : 'bg-canvas/60 border-accent/20 hover:border-primary'
@@ -275,13 +395,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onNavigate('contact');
                     setIsMobileMenuOpen(false);
                   }}
-                  className={`py-2.5 px-3 rounded-xl text-sm border transition ${
+                  className={`py-2.5 px-2 rounded-xl text-xs border transition ${
                     currentView === 'contact'
                       ? 'bg-primary text-canvas border-primary font-semibold'
                       : 'bg-canvas/60 border-accent/20 hover:border-primary'
                   }`}
                 >
-                  Contact Us
+                  Contact
                 </button>
               </div>
             </div>
