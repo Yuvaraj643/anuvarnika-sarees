@@ -417,6 +417,7 @@ catalogRouter.get('/settings/public', async (c) => {
 
   c.header('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
   return c.json({
+    giftHampersEnabled: settings.giftHampersEnabled === true,
     shippingFeeEnabled: settings.shippingFeeEnabled !== false,
     defaultShippingChargePaise:
       typeof settings.defaultShippingChargePaise === 'number'

@@ -4,6 +4,7 @@ import { ProductVariantDTO, ProductDTO, HamperDTO, HamperVariantDTO } from '@anu
 import { api } from '../lib/api.js';
 
 export interface ShippingConfig {
+  giftHampersEnabled: boolean;
   shippingFeeEnabled: boolean;
   defaultShippingChargePaise: number;
   freeShippingThresholdPaise: number;
@@ -62,6 +63,7 @@ export const useCartStore = create<CartState>()(
       couponCode: null,
       couponDiscountPaise: 0,
       shippingConfig: {
+        giftHampersEnabled: false,
         shippingFeeEnabled: true,
         defaultShippingChargePaise: 15000,
         freeShippingThresholdPaise: 299900,
@@ -72,6 +74,7 @@ export const useCartStore = create<CartState>()(
           const cfg = await api.getPublicSettings();
           set({
             shippingConfig: {
+              giftHampersEnabled: cfg.giftHampersEnabled === true,
               shippingFeeEnabled: cfg.shippingFeeEnabled !== false,
               defaultShippingChargePaise: cfg.defaultShippingChargePaise ?? 15000,
               freeShippingThresholdPaise: cfg.freeShippingThresholdPaise ?? 299900,

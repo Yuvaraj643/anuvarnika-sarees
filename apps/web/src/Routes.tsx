@@ -11,6 +11,7 @@ import { ContactUsView } from './views/ContactUsView.js';
 import { HampersView } from './views/HampersView.js';
 import { HamperDetailView } from './views/HamperDetailView.js';
 import { CustomizeHamperView } from './views/CustomizeHamperView.js';
+import { useCartStore } from './store/useCartStore.js';
 import { ProductDTO, CategoryDTO, FilterGroupDTO, HamperDTO, HamperCollection } from '@anuvarnika/shared';
 
 const AdminDashboardView = React.lazy(() => import('./views/AdminDashboardView.js').then((module) => ({ default: module.AdminDashboardView })));
@@ -26,13 +27,22 @@ export interface RoutesProps {
 
 /** Central view map for the History API router. URL parsing and URL generation live beside App state. */
 export const Routes: React.FC<RoutesProps> = ({ currentView, payload, product, hamper, products, categories, filterGroups, visitorCount, userRole, isAuthLoading, navigate, selectProduct, selectHamper, login, reloadCatalog }) => {
+  const giftHampersEnabled = useCartStore((s) => s.shippingConfig.giftHampersEnabled);
+  const hampersUnavailableFallback = (
+    <div className="max-w-lg mx-auto px-4 py-20 text-center space-y-4">
+      <h2 className="font-serif text-3xl font-semibold text-primary">Gift Hampers Coming Soon</h2>
+      <p className="text-sm text-ink-muted">Our curated Gift Hampers collection is currently being prepared. Explore our handcrafted sarees in the meantime!</p>
+      <button onClick={() => navigate('shop')} className="bg-primary text-canvas px-6 py-2.5 rounded-full text-xs font-semibold hover:bg-primary-hover shadow">Explore Sarees</button>
+    </div>
+  );
+
   switch (currentView) {
     case 'home': return <HomeView categories={categories} products={products} visitorCount={visitorCount} onSelectProduct={selectProduct} onNavigate={navigate} />;
     case 'shop': return <ShopView products={products} categories={categories} filterGroups={filterGroups} initialCategory={payload.category} initialSearch={payload.search} initialLayoutMode={payload.layoutMode || 'grid'} onSelectProduct={selectProduct} />;
     case 'product-detail': return product ? <ProductDetailView product={product} onBack={() => navigate('shop')} onProceedToCheckout={() => navigate('checkout')} /> : <div className="max-w-7xl mx-auto px-4 py-20 text-center text-ink-muted" role="status">Loading saree details…</div>;
-    case 'hampers': return <HampersView initialCollection={payload.collection || 'all'} onSelectHamper={selectHamper} onNavigateCollection={(col) => navigate('hampers', { collection: col })} onCustomize={() => navigate('hamper-customize')} />;
-    case 'hamper-detail': return hamper ? <HamperDetailView hamper={hamper} onBack={() => navigate('hampers')} onProceedToCheckout={() => navigate('checkout')} /> : <div className="max-w-7xl mx-auto px-4 py-20 text-center text-ink-muted" role="status">Loading gift hamper details…</div>;
-    case 'hamper-customize': return <CustomizeHamperView onBack={() => navigate('hampers')} />;
+    case 'hampers': return giftHampersEnabled ? <HampersView initialCollection={payload.collection || 'all'} onSelectHamper={selectHamper} onNavigateCollection={(col) => navigate('hampers', { collection: col })} onCustomize={() => navigate('hamper-customize')} /> : hampersUnavailableFallback;
+    case 'hamper-detail': return giftHampersEnabled ? (hamper ? <HamperDetailView hamper={hamper} onBack={() => navigate('hampers')} onProceedToCheckout={() => navigate('checkout')} /> : <div className="max-w-7xl mx-auto px-4 py-20 text-center text-ink-muted" role="status">Loading gift hamper details…</div>) : hampersUnavailableFallback;
+    case 'hamper-customize': return giftHampersEnabled ? <CustomizeHamperView onBack={() => navigate('hampers')} /> : hampersUnavailableFallback;
     case 'checkout': return <CheckoutView onOrderCompleted={(orderNumber) => navigate('tracking', { orderNumber })} onBackToShop={() => navigate('shop')} />;
     case 'tracking': return <OrderTrackingView orderNumber={payload.orderNumber || ''} onBack={() => navigate('orders')} />;
     case 'orders': return <MyOrdersView onTrackOrder={(orderNumber) => navigate('tracking', { orderNumber })} onExplore={() => navigate('shop')} />;

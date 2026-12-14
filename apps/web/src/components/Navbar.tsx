@@ -35,7 +35,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenLocation,
 }) => {
   const { user, openLoginModal, logout } = useAuthStore();
-  const { items, openDrawer } = useCartStore();
+  const { items, openDrawer, shippingConfig } = useCartStore();
   const { wishlistIds } = useWishlistStore();
   const { toggleCustomizer } = useThemeStore();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -116,57 +116,59 @@ export const Navbar: React.FC<NavbarProps> = ({
               );
             })}
 
-            {/* Gift Hampers Dropdown */}
-            <div
-              className="relative"
-              onMouseEnter={() => setIsHamperDropdownOpen(true)}
-              onMouseLeave={() => setIsHamperDropdownOpen(false)}
-            >
-              <button
-                type="button"
-                onClick={() => onNavigate('hampers')}
-                className={`relative py-1.5 inline-flex items-center gap-1 whitespace-nowrap hover:text-primary transition ${
-                  currentView === 'hampers' || currentView === 'hamper-detail' || currentView === 'hamper-customize'
-                    ? 'text-primary font-semibold'
-                    : ''
-                }`}
+            {/* Gift Hampers Dropdown (Admin Controlled — Disabled by Default) */}
+            {shippingConfig.giftHampersEnabled && (
+              <div
+                className="relative"
+                onMouseEnter={() => setIsHamperDropdownOpen(true)}
+                onMouseLeave={() => setIsHamperDropdownOpen(false)}
               >
-                <Gift className="w-3.5 h-3.5 text-accent" />
-                <span>Gift Hampers</span>
-                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('hampers')}
+                  className={`relative py-1.5 inline-flex items-center gap-1 whitespace-nowrap hover:text-primary transition ${
+                    currentView === 'hampers' || currentView === 'hamper-detail' || currentView === 'hamper-customize'
+                      ? 'text-primary font-semibold'
+                      : ''
+                  }`}
+                >
+                  <Gift className="w-3.5 h-3.5 text-accent" />
+                  <span>Gift Hampers</span>
+                  <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                </button>
 
-              {isHamperDropdownOpen && (
-                <div className="absolute left-0 top-full pt-2 w-56 z-50">
-                  <div className="bg-surface rounded-2xl border border-accent/30 shadow-xl p-2 space-y-1">
-                    {[
-                      { label: 'All Hampers', view: 'hampers', payload: { collection: 'all' } },
-                      { label: 'Classic (₹2,000+)', view: 'hampers', payload: { collection: 'classic' } },
-                      { label: 'Royal (₹2,999+)', view: 'hampers', payload: { collection: 'royal' } },
-                      { label: 'Customized', view: 'hamper-customize', payload: {} },
-                    ].map((item) => (
-                      <button
-                        key={item.label}
-                        type="button"
-                        onClick={() => {
-                          setIsHamperDropdownOpen(false);
-                          onNavigate(item.view, item.payload);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-ink-primary hover:bg-canvas hover:text-primary transition"
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                    <div className="px-3 py-1.5 border-t border-accent/15 text-[11px] text-ink-muted flex items-center justify-between">
-                      <span>Bulk &amp; Wedding Gifting</span>
-                      <span className="px-1.5 py-0.5 rounded bg-accent/15 text-accent text-[9px] font-bold uppercase">
-                        Soon
-                      </span>
+                {isHamperDropdownOpen && (
+                  <div className="absolute left-0 top-full pt-2 w-56 z-50">
+                    <div className="bg-surface rounded-2xl border border-accent/30 shadow-xl p-2 space-y-1">
+                      {[
+                        { label: 'All Hampers', view: 'hampers', payload: { collection: 'all' } },
+                        { label: 'Classic (₹2,000+)', view: 'hampers', payload: { collection: 'classic' } },
+                        { label: 'Royal (₹2,999+)', view: 'hampers', payload: { collection: 'royal' } },
+                        { label: 'Customized', view: 'hamper-customize', payload: {} },
+                      ].map((item) => (
+                        <button
+                          key={item.label}
+                          type="button"
+                          onClick={() => {
+                            setIsHamperDropdownOpen(false);
+                            onNavigate(item.view, item.payload);
+                          }}
+                          className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-ink-primary hover:bg-canvas hover:text-primary transition"
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                      <div className="px-3 py-1.5 border-t border-accent/15 text-[11px] text-ink-muted flex items-center justify-between">
+                        <span>Bulk &amp; Wedding Gifting</span>
+                        <span className="px-1.5 py-0.5 rounded bg-accent/15 text-accent text-[9px] font-bold uppercase">
+                          Soon
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
 
             {[
               { id: 'about', label: 'About Us' },
@@ -334,30 +336,32 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <Search className="w-4 h-4 text-ink-muted absolute left-3 top-3 pointer-events-none" />
               </form>
 
-              <div className="space-y-2 pt-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-accent block">
-                  Gift Hampers
-                </span>
-                <div className="grid grid-cols-2 gap-2 font-medium text-ink-primary">
-                  {[
-                    { label: 'All Hampers', view: 'hampers', payload: { collection: 'all' } },
-                    { label: 'Classic (₹2,000+)', view: 'hampers', payload: { collection: 'classic' } },
-                    { label: 'Royal (₹2,999+)', view: 'hampers', payload: { collection: 'royal' } },
-                    { label: 'Customize Now', view: 'hamper-customize', payload: {} },
-                  ].map((item) => (
-                    <button
-                      key={item.label}
-                      onClick={() => {
-                        onNavigate(item.view, item.payload);
-                        setIsMobileMenuOpen(false);
-                      }}
-                      className="py-2 px-3 rounded-xl text-xs bg-canvas/70 border border-accent/25 hover:border-primary text-left font-semibold text-primary"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
+              {shippingConfig.giftHampersEnabled && (
+                <div className="space-y-2 pt-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-accent block">
+                    Gift Hampers
+                  </span>
+                  <div className="grid grid-cols-2 gap-2 font-medium text-ink-primary">
+                    {[
+                      { label: 'All Hampers', view: 'hampers', payload: { collection: 'all' } },
+                      { label: 'Classic (₹2,000+)', view: 'hampers', payload: { collection: 'classic' } },
+                      { label: 'Royal (₹2,999+)', view: 'hampers', payload: { collection: 'royal' } },
+                      { label: 'Customize Now', view: 'hamper-customize', payload: {} },
+                    ].map((item) => (
+                      <button
+                        key={item.label}
+                        onClick={() => {
+                          onNavigate(item.view, item.payload);
+                          setIsMobileMenuOpen(false);
+                        }}
+                        className="py-2 px-3 rounded-xl text-xs bg-canvas/70 border border-accent/25 hover:border-primary text-left font-semibold text-primary"
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="grid grid-cols-3 gap-2 font-medium text-ink-primary">
                 <button

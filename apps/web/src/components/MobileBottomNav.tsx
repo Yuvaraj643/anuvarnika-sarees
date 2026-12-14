@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Gift, Heart, ShoppingBag, User, ShieldCheck } from 'lucide-react';
+import { Home, Gift, Sparkles, Heart, ShoppingBag, User, ShieldCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuthStore } from '../store/useAuthStore.js';
 import { useCartStore } from '../store/useCartStore.js';
@@ -15,7 +15,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   onNavigate,
 }) => {
   const { user, openLoginModal } = useAuthStore();
-  const { items, openDrawer, isDrawerOpen } = useCartStore();
+  const { items, openDrawer, isDrawerOpen, shippingConfig } = useCartStore();
   const { wishlistIds } = useWishlistStore();
 
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -36,17 +36,25 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       active: currentView === 'home' && !isDrawerOpen,
       onClick: () => onNavigate('home'),
     },
-    {
-      id: 'hampers',
-      label: 'Hampers',
-      icon: <Gift className="w-5 h-5" />,
-      active:
-        (currentView === 'hampers' ||
-          currentView === 'hamper-detail' ||
-          currentView === 'hamper-customize') &&
-        !isDrawerOpen,
-      onClick: () => onNavigate('hampers', { collection: 'all' }),
-    },
+    shippingConfig.giftHampersEnabled
+      ? {
+          id: 'hampers',
+          label: 'Hampers',
+          icon: <Gift className="w-5 h-5" />,
+          active:
+            (currentView === 'hampers' ||
+              currentView === 'hamper-detail' ||
+              currentView === 'hamper-customize') &&
+            !isDrawerOpen,
+          onClick: () => onNavigate('hampers', { collection: 'all' }),
+        }
+      : {
+          id: 'shop',
+          label: 'Sarees',
+          icon: <Sparkles className="w-5 h-5" />,
+          active: (currentView === 'shop' || currentView === 'product-detail') && !isDrawerOpen,
+          onClick: () => onNavigate('shop'),
+        },
     {
       id: 'wishlist',
       label: 'Saved',

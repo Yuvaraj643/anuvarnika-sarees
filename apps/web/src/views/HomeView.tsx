@@ -6,6 +6,7 @@ import { ProductDTO, CategoryDTO } from '@anuvarnika/shared';
 import { ArrowRight, Sparkles, Star, Instagram, ExternalLink, Copy, Check, ShieldCheck, Clock, Truck, Heart, Gift } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { SmartImage } from '../components/SmartImage.js';
+import { useCartStore } from '../store/useCartStore.js';
 
 interface HomeViewProps {
   categories?: CategoryDTO[];
@@ -22,6 +23,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onNavigate,
 }) => {
   const [copiedCode, setCopiedCode] = useState(false);
+  const giftHampersEnabled = useCartStore((s) => s.shippingConfig.giftHampersEnabled);
 
   const featuredSarees = products
     .filter((p) => p.isPinned || p.isFeatured)
@@ -62,7 +64,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </motion.div>
       </section>
 
-      {/* 2b. Introducing Gift Hampers Banner & Three Collections */}
+      {/* 2b. Introducing Gift Hampers Banner & Three Collections (Admin Controlled) */}
+      {giftHampersEnabled && (
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="rounded-3xl bg-gradient-to-br from-[#FBF5F0] via-surface to-[#F4E6DC] border border-accent/35 p-6 sm:p-10 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
@@ -165,6 +168,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           ))}
         </div>
       </section>
+      )}
 
       {/* 3. Luxury Shopping Experience Strip */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

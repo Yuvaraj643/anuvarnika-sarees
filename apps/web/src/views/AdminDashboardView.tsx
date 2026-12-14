@@ -150,6 +150,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     upiId: 'chitralaanusha@ybl',
     payeeName: 'AnuVarnika Sarees',
     announcementText: '',
+    giftHampersEnabled: false,
     shippingFeeEnabled: true,
     freeShippingThresholdPaise: 299900,
     defaultShippingChargePaise: 15000,
@@ -3239,6 +3240,43 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       }
                       className="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-accent/30"
                     />
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-canvas border border-accent/25 flex items-center justify-between gap-3">
+                    <div>
+                      <span className="font-semibold text-ink-primary block">
+                        Enable Gift Hampers on Storefront
+                      </span>
+                      <span className="text-xs text-ink-muted">
+                        {storeSettings.giftHampersEnabled === true
+                          ? 'Visible: Gift Hampers are shown on Homepage, Navbar, and Mobile Bottom Bar.'
+                          : 'Disabled (Default): Gift Hampers are hidden from customers.'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={storeSettings.giftHampersEnabled === true}
+                      onClick={() =>
+                        setStoreSettings({
+                          ...storeSettings,
+                          giftHampersEnabled: storeSettings.giftHampersEnabled !== true,
+                        })
+                      }
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                        storeSettings.giftHampersEnabled === true
+                          ? 'bg-primary'
+                          : 'bg-ink-muted/30'
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                          storeSettings.giftHampersEnabled === true
+                            ? 'translate-x-5'
+                            : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-canvas border border-accent/25 space-y-3">

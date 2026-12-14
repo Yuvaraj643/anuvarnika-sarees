@@ -362,6 +362,7 @@ export const api = {
     }),
   getPublicSettings: () =>
     cachedFetchJson<{
+      giftHampersEnabled?: boolean;
       shippingFeeEnabled: boolean;
       defaultShippingChargePaise: number;
       freeShippingThresholdPaise: number;
