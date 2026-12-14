@@ -307,7 +307,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigate, onProceedToC
             {/* Sticky Drawer Footer with Price Breakdown & Action Buttons */}
             {items.length > 0 && (
               <div
-                className="shrink-0 p-4 sm:p-5 border-t border-accent/20 bg-surface/98 backdrop-blur-md space-y-3 shadow-[0_-4px_20px_rgba(43,30,26,0.06)]"
+                className="shrink-0 p-4 sm:p-5 border-t border-accent/20 bg-surface/95 backdrop-blur-md space-y-3 shadow-[0_-4px_20px_rgba(43,30,26,0.06)]"
                 style={{
                   paddingBottom: 'max(1rem, calc(0.75rem + env(safe-area-inset-bottom, 0px)))',
                 }}

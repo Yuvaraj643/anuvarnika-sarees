@@ -156,8 +156,11 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExplore, onAbout, visi
                 {/* Ambient vignette shadow for text legibility */}
                 <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/70 via-black/25 to-transparent pointer-events-none" />
 
-                {/* High-Contrast Floating Glass Card with Glow */}
-                <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 p-4 rounded-xl bg-[#FFFDF9]/98 backdrop-blur-md border border-[#A8793E]/50 shadow-[0_12px_36px_rgba(43,30,26,0.25)] transition-all duration-300">
+                {/* High-Contrast Floating Ivory Card */}
+                <div
+                  className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 p-4 rounded-xl bg-[#FFFDF9] backdrop-blur-md border border-[#A8793E]/60 shadow-[0_12px_36px_rgba(43,30,26,0.28)] transition-all duration-300"
+                  style={{ backgroundColor: 'rgba(255, 253, 249, 0.96)' }}
+                >
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] uppercase font-bold tracking-widest text-[#A8793E] block">
                       Signature Collection

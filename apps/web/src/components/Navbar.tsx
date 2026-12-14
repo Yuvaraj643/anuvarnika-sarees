@@ -94,20 +94,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             {[
               { id: 'home', label: 'Home' },
               { id: 'shop', label: 'Sarees' },
-              { id: 'new-arrivals', label: 'New Arrivals' },
             ].map((nav) => {
-              const active =
-                nav.id === 'new-arrivals'
-                  ? currentView === 'shop' && window.location.search.includes('newArrivals=true')
-                  : currentView === nav.id && !window.location.search.includes('newArrivals=true');
+              const active = currentView === nav.id;
               return (
                 <button
                   key={nav.id}
-                  onClick={() =>
-                    nav.id === 'new-arrivals'
-                      ? onNavigate('shop', { newArrivals: true })
-                      : onNavigate(nav.id)
-                  }
+                  onClick={() => onNavigate(nav.id)}
                   aria-current={active ? 'page' : undefined}
                   className={`relative py-1.5 whitespace-nowrap hover:text-primary transition ${
                     active ? 'text-primary font-semibold' : ''
@@ -370,12 +362,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="grid grid-cols-3 gap-2 font-medium text-ink-primary">
                 <button
                   onClick={() => {
-                    onNavigate('shop', { newArrivals: true });
+                    onNavigate('shop');
                     setIsMobileMenuOpen(false);
                   }}
-                  className="py-2.5 px-2 rounded-xl text-xs border bg-canvas/60 border-accent/20 hover:border-primary"
+                  className={`py-2.5 px-2 rounded-xl text-xs border transition ${
+                    currentView === 'shop'
+                      ? 'bg-primary text-canvas border-primary font-semibold'
+                      : 'bg-canvas/60 border-accent/20 hover:border-primary'
+                  }`}
                 >
-                  New Arrivals
+                  Sarees
                 </button>
                 <button
                   onClick={() => {

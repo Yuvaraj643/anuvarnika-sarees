@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Sparkles, Heart, ShoppingBag, User, ShieldCheck } from 'lucide-react';
+import { Home, Gift, Heart, ShoppingBag, User, ShieldCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuthStore } from '../store/useAuthStore.js';
 import { useCartStore } from '../store/useCartStore.js';
@@ -37,11 +37,15 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       onClick: () => onNavigate('home'),
     },
     {
-      id: 'shop',
-      label: 'Sarees',
-      icon: <Sparkles className="w-5 h-5" />,
-      active: (currentView === 'shop' || currentView === 'product-detail') && !isDrawerOpen,
-      onClick: () => onNavigate('shop'),
+      id: 'hampers',
+      label: 'Hampers',
+      icon: <Gift className="w-5 h-5" />,
+      active:
+        (currentView === 'hampers' ||
+          currentView === 'hamper-detail' ||
+          currentView === 'hamper-customize') &&
+        !isDrawerOpen,
+      onClick: () => onNavigate('hampers', { collection: 'all' }),
     },
     {
       id: 'wishlist',
@@ -74,7 +78,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/98 backdrop-blur-xl border-t border-accent/20 shadow-[0_-4px_24px_rgba(43,30,26,0.08)] px-2 pt-1.5"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/95 backdrop-blur-xl border-t border-accent/20 shadow-[0_-4px_24px_rgba(43,30,26,0.08)] px-2 pt-1.5"
       style={{
         paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom, 0px))',
       }}
