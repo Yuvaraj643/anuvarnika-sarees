@@ -142,12 +142,14 @@ pnpm deploy:web:prod
   - Newly uploaded images return `https://pub-7e615863837c4d948506a2c292d9c80c.r2.dev/uploads/...` directly from R2's global edge CDN.
   - Legacy `/api/upload/...` DB paths are automatically resolved by `resolveAssetUrl()` in `apps/web/src/lib/api.ts` against `VITE_R2_PUBLIC_URL` (or `VITE_API_URL` fallback).
 - **Backend Edge & Browser `Cache-Control` (`apps/api`)**:
-  - `GET /api/categories` & `GET /api/theme`: `public, max-age=60..120, s-maxage=180..300, stale-while-revalidate=600`
+  - `GET /api/categories`, `GET /api/filters`, `GET /api/hampers`, & `GET /api/theme`: `public, max-age=60..120, s-maxage=180..300, stale-while-revalidate=600`
   - `GET /api/products` & `GET /api/products/:slug`: `public, max-age=30, s-maxage=60, stale-while-revalidate=300`
   - `GET /api/upload/:key`: `public, max-age=31536000, immutable` with `Access-Control-Allow-Origin: *`
   - `GET /api/auth/me`: `no-store` (ensures fresh session validation on reload)
-- **Frontend SWR Cache, Deduplication & Bundle Splitting (`apps/web`)**:
-  - `cachedFetchJson` in `apps/web/src/lib/api.ts` caches public catalog/category/theme reads in memory + `sessionStorage` with TTLs (45s–120s), deduplicates concurrent identical `GET` requests, and automatically invalidates affected caches on admin catalog/theme updates.
+- **Frontend SWR Cache, Progressive Images & Bundle Splitting (`apps/web`)**:
+  - `cachedFetchJson` in `apps/web/src/lib/api.ts` caches public catalog/category/filter/hamper/theme reads in memory + `sessionStorage` with TTLs (45s–120s), deduplicates concurrent identical `GET` requests, and automatically invalidates affected caches on admin updates.
+  - `SmartImage` (`apps/web/src/components/SmartImage.tsx`) displays an ivory/gold shimmer + spinner loader while images load, applies `fetchPriority="high"` for hero/gallery images, and `index.html` preconnects to the R2 CDN.
+  - `AdminDashboardView` (and `recharts`) is lazy-loaded via `React.lazy` in `Routes.tsx` so shoppers never download admin chart bundles.
   - `apps/web/vite.config.ts` splits `vendor-react`, `vendor-motion`, `vendor-charts`, and `vendor-icons` into independent immutable chunks.
   - `apps/web/public/_headers` configures `max-age=31536000, immutable` for `/assets/*` and `no-cache, no-store, must-revalidate` for `/index.html`.
 - **Dual-Mode Session Auth (Cookie + Bearer Token)**:

@@ -8,24 +8,26 @@
 ## 1. What We Implemented (Complete Feature Summary)
 
 ### A. Customer Storefront (`apps/web`)
-- **Brand Identity & Live Theme Engine:** Extracted from `logo.jpeg` (Warm Ivory `#FAF5EB`, Deep Crimson `#7A231E`, Heritage Gold `#A8793E`, `Playfair Display` + `Inter` typography) with smooth animations across all pages and mobile devices.
-- **Sarees Page & Catalogue View:** Clean **Grid / List Row** layout switcher, quick-tap **Price Range** pills (`₹0–₹1,000`, `₹1,000–₹2,000`, `₹2,000–₹5,000`, `₹5,000–₹10,000`, `₹10,000+`), **New Arrivals Only** filter, and sorting. Empty product/category sections hide automatically until sarees are published.
+- **Brand Identity & Live Theme Engine:** Extracted from `logo.jpeg` with caption `Twrill in Tradition🪷` (Warm Ivory `#FAF5EB`, Deep Crimson `#7A231E`, Heritage Gold `#A8793E`, `Playfair Display` + `Inter` typography), progressive shimmer image loaders, and smooth multi-page routes (`/`, `/sarees`, `/saree/:slug`, `/hampers`, `/hampers/:id`, `/hampers/customize`, `/wishlist`, `/checkout`, `/orders`).
+- **Sarees Page & Dynamic Multi-Select Filters:** Instant **Grid / List Row** layout switcher, dynamic **Multi-Select CMS Filters**, **Price Range** pills, **New Arrivals Only** filter, and sorting. Unpaid checkout holds display **"On Hold"** rather than "Sold Out".
+- **Gift Hampers Collection (`/hampers`, `/hampers/classic`, `/hampers/royal`, `/hampers/customize`):** Three gifting tiers (**Classic** `₹2,000+`, **Royal** `₹2,999+`, **Customized** `Price on request`), occasion filters (`Birthday`, `Wedding`, `Anniversary`, `Festival`, `Just Because`), 4-photo hamper galleries, bangle sizes (`2.2`–`2.8`), gift messages, and a 5-step **Build Your Own Hamper** quote wizard.
 - **Product Detail Page:** High-resolution gallery, color variant swatches with per-variant pricing/stock, live **Delivery PIN Code Check**, wishlist toggle, and verified post-delivery reviews.
-- **Cart & Promo Coupons:** Slide-over bag drawer with live free-shipping progress bar and coupon validation (`FESTIVE10`, `WELCOME500`, etc.).
-- **Email Verification (OTP) Gate:** Shoppers browse freely, then verify their email via a 6-digit code before placing an order or initiating UPI payment.
-- **Direct UPI QR Checkout (0% Gateway Fee):** Dynamic NPCI UPI QR code for the exact payable amount, 12-digit UTR bank reference submission, optional payment screenshot upload, and duplicate-UTR protection.
-- **My Orders & Direct Delhivery Tracking:** Shows each ordered saree's image, title, shade, quantity, item price, order total, Delhivery AWB, and a 1-tap direct **"Track on Delhivery ↗"** button that redirects customers straight to Delhivery's official live tracking portal.
+- **Cart & Promo Coupons:** Slide-over bag drawer supporting both sarees and gift hampers, live free-shipping progress bar, and coupon validation (`FESTIVE10`, `WELCOME500`, etc.).
+- **Email Verification (OTP) Gate & Persistent Auth:** Dual cookie + Bearer token session auth so logins persist cleanly across reloads on all browsers.
+- **Direct UPI QR Checkout (0% Gateway Fee):** Dynamic NPCI UPI QR code for `chitralaanusha@ybl`, 12-digit UTR bank reference submission, optional payment screenshot upload, tax/dispatch/return transparency, and duplicate-UTR protection.
+- **My Orders & Direct Delhivery Tracking:** Shows each ordered item's image, title, shade/bangle size, quantity, item price, order total, Delhivery AWB, and a 1-tap **"Track on Delhivery ↗"** link.
 - **Verified Post-Delivery Reviews:** Strictly unlocked only after an order reaches `delivered`.
 
 ### B. Admin Command Hub (`anuvarnika.sarees@gmail.com` Only)
-- **Full-Width Left-Sidebar Dashboard:**
-  1. **Analytics & Trends:** Verified revenue, order counts, 7-day revenue chart, clickable **Most Viewed Sarees** (opens saree page), **Top Ordered Sarees**, and **Low Stock Alerts** with one-click Restock.
-  2. **Pending UPI Approvals:** Instant email + header badge alert on UTR submission, uploaded proof viewer, **Approve & Confirm** (deducts real stock) or **Reject with Reason** (releases hold).
-  3. **Delhivery & Orders:** Enter Delhivery AWB ID (or tracking link); customers track directly on Delhivery's live portal with 1 tap.
-  4. **Saree Catalog & Dedicated Add/Edit Saree Page:** Full-page editor with `(Optional)` field labels, photo upload, multi-variant builder (**Add Variant** / **Delete Variant**), Pin-to-Top, Sold-Out, and Archive controls.
-  5. **Coupons & Offers:** Create flat/percentage promo codes, pause/activate, or delete coupons.
-  6. **Settings & Reviews:** Live edit Store UPI ID, Payee Name, Announcement Bar text, Free Shipping threshold, Default Shipping fee, and moderate customer reviews.
-  7. **Theme Studio (Exclusive to `anuvarnika.sarees@gmail.com`):** Live color/font/radius customizer in the header that saves directly without redeploys.
+- **Full-Width Left-Sidebar Dashboard (Responsive 2-Column Mobile Grid):**
+  1. **Analytics & Net Profit Trends:** Verified revenue, **Sales & Net Profit Breakdown** (Gross Revenue − Saree Cost − Delivery Cost − Other Charges = Net Profit & Margin %), **Per-Saree Net Profit Table**, order counts, 7-day revenue chart, **Most Viewed / Top Ordered Sarees**, and **Low Stock Alerts**.
+  2. **Pending UPI Approvals:** Instant Telegram Bot deep-link + header badge alert on UTR submission, uploaded proof viewer, **Approve & Confirm** (deducts real stock) or **Reject with Reason** (releases hold).
+  3. **Delhivery & Orders:** Filter orders by payment/delivery status (`All`, `Payment Pending`, `Paid`, `Shipped`, `Delivered`, `Failed`), search by Order #/Name/UTR, and enter Delhivery AWB ID.
+  4. **Saree Catalog & Dedicated Add/Edit Saree Page:** Photo upload at top, multi-select filter tagging with inline `+ Add`, **Unit Cost & Net Profit Calculator**, multi-variant builder, Pin-to-Top, Sold-Out, and Archive controls.
+  5. **Gift Hampers & Custom Requests:** Manage Classic & Royal Gift Hampers (contents, occasions, variants, stock, packaging, dispatch time) and review/quote incoming Custom Hamper Requests (`CHR-...`).
+  6. **Filters CMS & Users/Orders:** Manage dynamic storefront filter types/values, and inspect all registered users and their order histories.
+  7. **Coupons, Settings & Email Alerts:** Manage promo codes, toggle **Optional Delivery Fee** on/off, toggle individual **Email Alerts** on/off, customize Store UPI ID & Announcement Bar, and moderate reviews.
+  8. **Theme Studio (Exclusive to `anuvarnika.sarees@gmail.com`):** Live color/font/radius customizer in the header that saves directly without redeploys.
 
 ### C. Backend & Deadlock-Safe Engine (`apps/api` & `packages/db`)
 - **Integer Paise Math:** Eliminates rounding issues (`₹1 = 100 paise`).

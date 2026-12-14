@@ -13,6 +13,11 @@
    │     ├─► Switch View: Instant Grid View or List Row View
    │     └─► Filter: Multi-Select Dynamic CMS Filters (e.g. Saree Type), Price Range & New Arrivals
    │
+   ├─► [Gift Hampers (/hampers, /hampers/classic, /hampers/royal)]
+   │     ├─► Browse Classic (₹2,000+), Royal (₹2,999+) & Occasion Filters (Birthday, Wedding, Anniversary, Festival, Just Because)
+   │     ├─► [Hamper Detail (/hampers/:id)] → 4-Photo Gallery, Contents, Saree Variant, Bangle Size (2.2–2.8), Optional Gift Message
+   │     └─► [Build Your Own Hamper (/hampers/customize)] → 5-Step Wizard → Request Customization / WhatsApp Quote (before payment)
+   │
    ▼
 [Product Detail Page (/saree/:slug)]
    ├─► Select Color Variant Swatch & View Live Stock ("In Stock", "On Hold" during unpaid checkout, "Sold Out" only after payment)
@@ -81,3 +86,6 @@ The Admin Command Hub uses a **full-width Left-Sidebar dashboard** unlocked when
    - Create Percentage or Flat promo coupons, toggle **Active / Paused**, or delete coupons.
 9. **Settings, Delivery Fee Toggle & Email Alerts**:
    - Live edit **Store UPI ID**, **Payee Name**, **Announcement Bar Message**, toggle **Optional Delivery Fee** on/off (or customize ₹0+), toggle individual **Email Alerts** (OTP, Order Placed, Payment Approved/Rejected, Shipped, Delivered), and moderate customer reviews (**Visible / Hidden**).
+10. **Gift Hampers & Custom Requests**:
+   - Create, edit, or archive Classic (`₹2,000+`) and Royal (`₹2,999+`) Gift Hampers (contents, occasions, variants, stock, dispatch time, packaging, and photos).
+   - Review incoming **Custom Hamper Requests** (`CHR-...`) from the 5-step builder and update status (`New`, `Quoted`, `Confirmed`, `Cancelled`).
